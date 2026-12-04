@@ -412,8 +412,10 @@ private struct PresetEditorRow: View {
             HStack(spacing: 10) {
                 SettingsIconBadge(systemName: badgeIcon, color: badgeColor)
 
-                TextField(l10n.placeholderPresetName, text: $name)
+                TextField("", text: $name, prompt: Text(l10n.placeholderPresetName))
+                    .labelsHidden()
                     .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.leading)
                     .frame(width: 170)
                     .onChange(of: name) { _, newValue in
                         if newValue != preset.name {
@@ -423,11 +425,12 @@ private struct PresetEditorRow: View {
 
                 Spacer(minLength: 8)
 
-                TextField(l10n.placeholderHeight, text: $heightText)
+                TextField("", text: $heightText, prompt: Text(l10n.placeholderHeight))
+                    .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
-                    .frame(width: 68)
+                    .frame(width: 70)
                     .overlay(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
                             .strokeBorder(validationWarning == nil ? Color.clear : Color.orange, lineWidth: 1.2)
@@ -639,7 +642,7 @@ private struct AboutSettingsTab: View {
     let l10n: L10n
 
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.5"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.6"
     }
 
     var body: some View {

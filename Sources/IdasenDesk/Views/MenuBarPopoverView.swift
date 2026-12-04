@@ -408,30 +408,39 @@ private struct PresetTileButton: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 5) {
                     Image(systemName: iconName)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(isActive ? Color.accentColor : .secondary)
 
                     Text(preset.name)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                HStack(alignment: .center, spacing: 4) {
+                    Text(formattedHeight)
+                        .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(isActive ? Color.accentColor : .primary)
 
                     Spacer(minLength: 2)
 
                     if let hotkeyText {
                         Text(hotkeyText)
-                            .font(.system(size: 13, weight: .semibold))
-                            .tracking(0.8)
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .tracking(0.6)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .layoutPriority(1)
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 6.5)
-                            .padding(.vertical, 2.5)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
                             .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                     }
                 }
-
-                Text(formattedHeight)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(isActive ? Color.accentColor : .primary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
@@ -594,6 +603,7 @@ private struct SitStandToggleRow: View {
                     .font(.system(size: 12, weight: .medium))
                     .monospacedDigit()
                     .lineLimit(1)
+                    .truncationMode(.tail)
 
                 Spacer(minLength: 4)
 
@@ -601,6 +611,9 @@ private struct SitStandToggleRow: View {
                     Text(shortcutText)
                         .font(.system(size: 13.5, weight: .semibold))
                         .tracking(0.8)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 7.5)
                         .padding(.vertical, 2.5)

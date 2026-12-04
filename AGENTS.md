@@ -14,9 +14,10 @@
 5. **实机与 Mock**：手边有实体 IKEA IDÅSEN 升降桌可供真机联调，同时需保留 `MockDeskController` 方便快速测试 UI 与热键逻辑。
 
 ## 版本与发布约定（必须遵守）
-1. **版本号规范**：只要重新编译发布，必须递增 `Resources/Info.plist` 中的补丁版本号（`CFBundleShortVersionString`）与构建号（`CFBundleVersion`）；大版本号或次版本号变更由用户指定。
+1. **版本号规范**：只要重新编译发布，必须递增 `Resources/Info.plist` 中的补丁版本号（`CFBundleShortVersionString`）；大版本号或次版本号变更由用户指定。**自下一次重编起，不再单独显示或递增构建号**（界面仅展示版本号，`CFBundleVersion` 保持与 `CFBundleShortVersionString` 一致即可）。
 2. **本地安装规范**：每次本地发布拷贝至 `/Applications/IdasenDesk.app` 时，必须先退出正在运行的 `IdasenDesk` 进程，使用 `ditto` 覆盖后自动重新打开 `/Applications/IdasenDesk.app`。
 3. **签名与公证规范**：Bundle ID 为 `work.oneman.IdasenDeskControl`，官网域名为 `https://idasendesk.oneman.work`；发布前使用钥匙串中 `Developer ID Application` 证书签名，并用 `work.oneman.applenotary` Profile 对 `.app` 与 `.dmg` 完成公证及离线票据装订（`stapler`）。
+4. **官网部署规范**：官网源码位于 `website/`，通过 Cloudflare Workers 部署至 `https://idasendesk.oneman.work`（执行 `./scripts/deploy-web.sh` 会自动同步最新图标与公证版 `.dmg` 并部署）。
 
 ## 下一步启动方式
 新对话开启后，直接按 [PLAN.md](./PLAN.md) 第四节的 **Phase 1 → Phase 5** 顺序开始实现与验证即可。

@@ -9,6 +9,10 @@ dist/
 *.dmg
 *.zip
 
+# Cloudflare Workers local state & synced download binaries
+website/.wrangler/
+website/public/downloads/
+
 # macOS
 .DS_Store
 

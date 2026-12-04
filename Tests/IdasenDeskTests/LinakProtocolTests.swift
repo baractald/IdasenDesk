@@ -218,4 +218,66 @@ struct LinakProtocolTests {
         #expect(AppLanguage.system.resolve(preferredLanguages: ["ja-JP", "fr-FR"]) == .en)
         #expect(AppLanguage.sv.resolve(preferredLanguages: ["zh-Hans-CN"]) == .sv)
     }
+
+    @MainActor
+    @Test("Calibration and presets respect cm/inch unit switching and default preset names localize dynamically")
+    func testUnitSyncAndPresetNameLocalization() {
+        let suiteName = "work.oneman.IdasenDeskControl.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = DeskStore(defaults: defaults, enableHardwareAndHotkeys: false)
+
+        // Switching language updates default preset names while preserving custom names
+        store.appLanguage = .zhHans
+        #expect(store.presets[0].name == "坐姿")
+        #expect(store.presets[1].name == "站姿")
+        #expect(store.presets[2].name == "预设 3")
+
+        store.updatePreset(id: 3, name: "Coffee", heightCm: 88.0)
+        store.appLanguage = .sv
+        #expect(store.presets[0].name == "Sitta")
+        #expect(store.presets[1].name == "Stå")
+        #expect(store.presets[2].name == "Coffee")
+        #expect(store.presets[3].name == "Förval 4")
+
+        store.appLanguage = .en
+        #expect(store.presets[0].name == "Sit")
+        #expect(store.presets[1].name == "Stand")
+        #expect(store.presets[2].name == "Coffee")
+        #expect(store.presets[3].name == "Preset 4")
+
+        // Calibration & preset validation follow heightUnit (cm vs inch)
+        store.calibrationOffsetCm = 2.54
+        store.heightUnit = .cm
+        #expect(store.calibrationRangeDisplayText == "±10.0 cm")
+        #expect(store.formatSignedOffset(cm: store.calibrationOffsetCm) == "+2.5 cm")
+
+        store.heightUnit = .inch
+        #expect(store.calibrationRangeDisplayText == "±3.9 in")
+        #expect(store.formatSignedOffset(cm: store.calibrationOffsetCm) == "+1.0 in")
+
+        // Reset calibration to 0 and check inch boundary rounding tolerance (62.0cm = 24.4in, 127.0cm = 50.0in)
+        store.calibrationOffsetCm = 0.0
+        if case .valid(let cm) = store.validatePresetDisplayHeight(24.4) {
+            #expect(abs(cm - 62.0) < 0.05)
+        } else {
+            Issue.record("24.4 in should be accepted as valid minimum boundary")
+        }
+        if case .belowMinimum = store.validatePresetDisplayHeight(24.3) {
+            // expected
+        } else {
+            Issue.record("24.3 in should trigger belowMinimum")
+        }
+        if case .valid(let cm) = store.validatePresetDisplayHeight(50.0) {
+            #expect(abs(cm - 127.0) < 0.05)
+        } else {
+            Issue.record("50.0 in should be accepted as valid maximum boundary")
+        }
+        if case .aboveMaximum = store.validatePresetDisplayHeight(50.1) {
+            // expected
+        } else {
+            Issue.record("50.1 in should trigger aboveMaximum")
+        }
+    }
 }

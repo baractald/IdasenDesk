@@ -31,7 +31,7 @@
       heroLead:
         "Native macOS Bluetooth control with instant presets, zero-permission global hotkeys, and everyday obstruction safety.",
       downloadCta: "Download for macOS",
-      heroMeta: "Version 1.0.3 · macOS 14+ Apple Silicon · Apple Notarized · GPL-3.0",
+      heroMeta: "Version 1.0.4 · macOS 14+ Apple Silicon · Apple Notarized · GPL-3.0",
       stageAria: "Interactive IdasenDesk macOS menu bar and desk simulator",
       mbFinder: "Finder",
       mbFile: "File",
@@ -102,7 +102,7 @@
         "IdasenDesk is free software released under GNU GPL v3.0 with no accounts, analytics, or subscriptions. If it makes your daily sit-stand rhythm smoother, consider buying the author a coffee.",
       sponsorCta: "Buy Me a Coffee",
       footerByPrefix: "IdasenDesk by",
-      footerDownload: "Download v1.0.3",
+      footerDownload: "Download v1.0.4",
       footerSponsor: "Sponsor"
     },
     sv: {
@@ -128,7 +128,7 @@
       heroLead:
         "Nativ Bluetooth-styrning för macOS med snabba höjdval, globala kortkommandon utan hjälpmedelsbehörighet och tryggt hinderstopp.",
       downloadCta: "Ladda ner för macOS",
-      heroMeta: "Version 1.0.3 · macOS 14+ Apple Silicon · Apple-notariserad · GPL-3.0",
+      heroMeta: "Version 1.0.4 · macOS 14+ Apple Silicon · Apple-notariserad · GPL-3.0",
       stageAria: "Interaktiv simulator för IdasenDesk i macOS-menyraden",
       mbFinder: "Finder",
       mbFile: "Arkiv",
@@ -199,7 +199,7 @@
         "IdasenDesk är fri programvara under GNU GPL v3.0 utan konton, spårning eller prenumerationer. Om appen gör din arbetsdag skönare får du gärna bjuda på en kaffe.",
       sponsorCta: "Bjud på en kaffe",
       footerByPrefix: "IdasenDesk av",
-      footerDownload: "Ladda ner v1.0.3",
+      footerDownload: "Ladda ner v1.0.4",
       footerSponsor: "Sponsra"
     },
     "zh-Hans": {
@@ -225,7 +225,7 @@
       heroLead:
         "原生 macOS 蓝牙控制，出厂内置全局快捷键且无需辅助功能权限，内置遇阻与手动拨片安全停机保护。",
       downloadCta: "下载 macOS 版",
-      heroMeta: "版本 1.0.3 · macOS 14+ Apple Silicon · Apple 公证 · GPL-3.0",
+      heroMeta: "版本 1.0.4 · macOS 14+ Apple Silicon · Apple 公证 · GPL-3.0",
       stageAria: "IdasenDesk macOS 菜单栏与升降桌交互模拟器",
       mbFinder: "访达",
       mbFile: "文件",
@@ -296,7 +296,7 @@
         "IdasenDesk 基于 GNU GPL v3.0 协议开源，无账号体系、无统计追踪、无订阅收费。如果它让你的每日坐站切换更顺手，欢迎请作者喝杯咖啡。",
       sponsorCta: "请作者喝杯咖啡",
       footerByPrefix: "IdasenDesk 出品：",
-      footerDownload: "下载 v1.0.3",
+      footerDownload: "下载 v1.0.4",
       footerSponsor: "赞助支持"
     },
     "zh-Hant": {
@@ -322,7 +322,7 @@
       heroLead:
         "原生 macOS 藍牙控制，出廠內建全域快捷鍵且無需輔助使用權限，內建遇阻與手動撥片安全停機保護。",
       downloadCta: "下載 macOS 版",
-      heroMeta: "版本 1.0.3 · macOS 14+ Apple Silicon · Apple 公證 · GPL-3.0",
+      heroMeta: "版本 1.0.4 · macOS 14+ Apple Silicon · Apple 公證 · GPL-3.0",
       stageAria: "IdasenDesk macOS 選單列與升降桌互動模擬器",
       mbFinder: "Finder",
       mbFile: "檔案",
@@ -393,7 +393,7 @@
         "IdasenDesk 採用 GNU GPL v3.0 授權開源，無帳號體系、無統計追蹤、無訂閱收費。如果它讓你的每日坐站切換更順手，歡迎請作者喝杯咖啡。",
       sponsorCta: "請作者喝杯咖啡",
       footerByPrefix: "IdasenDesk 出品：",
-      footerDownload: "下載 v1.0.3",
+      footerDownload: "下載 v1.0.4",
       footerSponsor: "贊助支持"
     }
   };

@@ -19,7 +19,7 @@ struct MenuBarPopoverView: View {
             footerSection
         }
         .padding(12)
-        .frame(width: 304)
+        .frame(width: 326)
         .animation(.snappy(duration: 0.22), value: store.movementState)
         .animation(.snappy(duration: 0.22), value: store.connectionState)
     }
@@ -419,11 +419,11 @@ private struct PresetTileButton: View {
 
                     if let hotkeyText {
                         Text(hotkeyText)
-                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .padding(.horizontal, 5.5)
+                            .padding(.vertical, 2)
+                            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4.5, style: .continuous))
                     }
                 }
 
@@ -598,11 +598,11 @@ private struct SitStandToggleRow: View {
 
                 if let shortcutText {
                     Text(shortcutText)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2.5)
+                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 }
             }
             .padding(.horizontal, 10)
@@ -649,7 +649,7 @@ private struct PopoverMenuRow: View {
 
                 if let trailingText {
                     Text(trailingText)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(.secondary)
                 }
             }

@@ -248,6 +248,20 @@ struct L10n: Sendable {
 
     // MARK: - Default Preset Names & Actions
 
+    static func allDefaultPresetNames(forId id: Int) -> Set<String> {
+        var names = Set(ResolvedLanguage.allCases.map { L10n(language: $0).defaultPresetName(id: id) })
+        // 兼容历史命名
+        if id == 1 { names.insert("Sitt") }
+        if id == 3 { names.insert("Läge 3") }
+        if id == 4 { names.insert("Läge 4") }
+        return names
+    }
+
+    static func isDefaultPresetName(_ name: String, forId id: Int) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || allDefaultPresetNames(forId: id).contains(trimmed)
+    }
+
     func defaultPresetName(id: Int) -> String {
         switch id {
         case 1: return t(en: "Sit", sv: "Sitta", hans: "坐姿", hant: "坐姿")
@@ -300,8 +314,13 @@ struct L10n: Sendable {
     var labelMenuBarDisplay: String {
         t(en: "Menu Bar", sv: "Menyrad", hans: "菜单栏显示", hant: "選單列顯示")
     }
-    var sectionCalibration: String {
-        t(en: "Desktop Thickness Calibration (±10.0 cm)", sv: "Höjdkalibrering (±10,0 cm)", hans: "桌面厚度校准（±10.0 cm）", hant: "桌面厚度校準（±10.0 cm）")
+    func sectionCalibration(rangeText: String) -> String {
+        t(
+            en: "Desktop Thickness Calibration (\(rangeText))",
+            sv: "Höjdkalibrering (\(rangeText))",
+            hans: "桌面厚度校准（\(rangeText)）",
+            hant: "桌面厚度校準（\(rangeText)）"
+        )
     }
     var labelCalibrationOffset: String {
         t(en: "Calibration Offset", sv: "Kalibreringsjustering", hans: "校准偏移量", hant: "校準偏移量")
@@ -412,14 +431,12 @@ struct L10n: Sendable {
     var sectionPresetsHeader: String {
         t(en: "Height Presets (4 Slots)", sv: "Höjdförval (4 platser)", hans: "高度预设（共 4 组）", hant: "高度預設（共 4 組）")
     }
-    func presetsFooter(minCm: Double, maxCm: Double) -> String {
-        let minStr = String(format: "%.1f", minCm)
-        let maxStr = String(format: "%.1f", maxCm)
-        return t(
-            en: "Valid range: \(minStr) – \(maxStr) cm (mechanical desk limits).\nPresets #1 and #2 power Smart Sit/Stand Toggle; you can also right-click any preset tile in the menu bar popover to save the current height.",
-            sv: "Giltigt intervall: \(minStr) – \(maxStr) cm (skrivbordets mekaniska gränser).\nFörval #1 och #2 används för Sitta/Stå-växling. Du kan även högerklicka på ett förval i menyraden för att spara aktuell höjd.",
-            hans: "可设置范围：\(minStr) – \(maxStr) cm（受升降桌机械行程限制）。\n预设 #1 与 #2 用于「坐 / 站智能切换」；也可在菜单栏面板中右键预设卡片快速保存当前高度。",
-            hant: "可設定範圍：\(minStr) – \(maxStr) cm（受升降桌機械行程限制）。\n預設 #1 與 #2 用於「坐 / 站智慧切換」；也可在選單列面板中右鍵預設卡片快速儲存目前高度。"
+    func presetsFooter(minText: String, maxText: String, unitSymbol: String) -> String {
+        t(
+            en: "Valid range: \(minText) – \(maxText) \(unitSymbol) (mechanical desk limits).\nPresets #1 and #2 power Smart Sit/Stand Toggle; you can also right-click any preset tile in the menu bar popover to save the current height.",
+            sv: "Giltigt intervall: \(minText) – \(maxText) \(unitSymbol) (skrivbordets mekaniska gränser).\nFörval #1 och #2 används för Sitta/Stå-växling. Du kan även högerklicka på ett förval i menyraden för att spara aktuell höjd.",
+            hans: "可设置范围：\(minText) – \(maxText) \(unitSymbol)（受升降桌机械行程限制）。\n预设 #1 与 #2 用于「坐 / 站智能切换」；也可在菜单栏面板中右键预设卡片快速保存当前高度。",
+            hant: "可設定範圍：\(minText) – \(maxText) \(unitSymbol)（受升降桌機械行程限制）。\n預設 #1 與 #2 用於「坐 / 站智慧切換」；也可在選單列面板中右鍵預設卡片快速儲存目前高度。"
         )
     }
     var buttonResetDefaultPresets: String {
@@ -434,32 +451,28 @@ struct L10n: Sendable {
     var buttonSetCurrent: String {
         t(en: "Use Current", sv: "Använd nu", hans: "设为当前", hant: "設為目前")
     }
-    func warningInvalidNumber(minCm: Double, maxCm: Double) -> String {
-        let minStr = String(format: "%.1f", minCm)
-        let maxStr = String(format: "%.1f", maxCm)
-        return t(
-            en: "Enter a valid number (\(minStr) – \(maxStr) cm)",
-            sv: "Ange ett giltigt tal (\(minStr) – \(maxStr) cm)",
-            hans: "请输入有效数字（\(minStr) – \(maxStr) cm）",
-            hant: "請輸入有效數字（\(minStr) – \(maxStr) cm）"
+    func warningInvalidNumber(minText: String, maxText: String, unitSymbol: String) -> String {
+        t(
+            en: "Enter a valid number (\(minText) – \(maxText) \(unitSymbol))",
+            sv: "Ange ett giltigt tal (\(minText) – \(maxText) \(unitSymbol))",
+            hans: "请输入有效数字（\(minText) – \(maxText) \(unitSymbol)）",
+            hant: "請輸入有效數字（\(minText) – \(maxText) \(unitSymbol)）"
         )
     }
-    func warningBelowMin(_ minCm: Double) -> String {
-        let minStr = String(format: "%.1f", minCm)
-        return t(
-            en: "Below minimum desk limit (\(minStr) cm). Clamped to \(minStr) cm.",
-            sv: "Under skrivbordets lägsta gräns (\(minStr) cm). Begränsad till \(minStr) cm.",
-            hans: "低于升降桌最低极限 \(minStr) cm，已限制为最低高度",
-            hant: "低於升降桌最低極限 \(minStr) cm，已限制為最低高度"
+    func warningBelowMin(_ minText: String, unitSymbol: String) -> String {
+        t(
+            en: "Below minimum desk limit (\(minText) \(unitSymbol)). Clamped to \(minText) \(unitSymbol).",
+            sv: "Under skrivbordets lägsta gräns (\(minText) \(unitSymbol)). Begränsad till \(minText) \(unitSymbol).",
+            hans: "低于升降桌最低极限 \(minText) \(unitSymbol)，已限制为最低高度",
+            hant: "低於升降桌最低極限 \(minText) \(unitSymbol)，已限制為最低高度"
         )
     }
-    func warningAboveMax(_ maxCm: Double) -> String {
-        let maxStr = String(format: "%.1f", maxCm)
-        return t(
-            en: "Above maximum desk limit (\(maxStr) cm). Clamped to \(maxStr) cm.",
-            sv: "Över skrivbordets högsta gräns (\(maxStr) cm). Begränsad till \(maxStr) cm.",
-            hans: "超过升降桌最高极限 \(maxStr) cm，已限制为最高高度",
-            hant: "超過升降桌最高極限 \(maxStr) cm，已限制為最高高度"
+    func warningAboveMax(_ maxText: String, unitSymbol: String) -> String {
+        t(
+            en: "Above maximum desk limit (\(maxText) \(unitSymbol)). Clamped to \(maxText) \(unitSymbol).",
+            sv: "Över skrivbordets högsta gräns (\(maxText) \(unitSymbol)). Begränsad till \(maxText) \(unitSymbol).",
+            hans: "超过升降桌最高极限 \(maxText) \(unitSymbol)，已限制为最高高度",
+            hant: "超過升降桌最高極限 \(maxText) \(unitSymbol)，已限制為最高高度"
         )
     }
 
@@ -499,9 +512,6 @@ struct L10n: Sendable {
     }
     var labelHomepage: String {
         t(en: "Homepage", sv: "Hemsida", hans: "产品主页", hant: "產品主頁")
-    }
-    var labelBrand: String {
-        t(en: "Maker", sv: "Skapare", hans: "品牌", hant: "品牌")
     }
     var labelLicense: String {
         t(en: "License", sv: "Licens", hans: "开源协议", hant: "開源授權")

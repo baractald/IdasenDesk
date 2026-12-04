@@ -34,7 +34,7 @@ struct SettingsView: View {
                     Label(l10n.tabAbout, systemImage: "info.circle")
                 }
         }
-        .frame(width: 550, height: 500)
+        .frame(width: 580, height: 520)
     }
 }
 
@@ -104,7 +104,7 @@ private struct GeneralSettingsTab: View {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     LabeledContent {
-                        Text(String(format: "%+.1f cm", store.calibrationOffsetCm))
+                        Text(store.formatSignedOffset(cm: store.calibrationOffsetCm))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     } label: {
@@ -115,8 +115,18 @@ private struct GeneralSettingsTab: View {
                     }
 
                     Slider(
-                        value: $store.calibrationOffsetCm,
-                        in: LinakConstants.calibrationOffsetRange,
+                        value: Binding(
+                            get: {
+                                let raw = store.displayValue(fromCm: store.calibrationOffsetCm)
+                                let range = store.calibrationDisplayRange
+                                return min(max((raw * 10.0).rounded() / 10.0, range.lowerBound), range.upperBound)
+                            },
+                            set: { newDisplayValue in
+                                let cmVal = store.cmValue(fromDisplay: newDisplayValue)
+                                store.calibrationOffsetCm = LinakProtocol.clampCalibration((cmVal * 10.0).rounded() / 10.0)
+                            }
+                        ),
+                        in: store.calibrationDisplayRange,
                         step: 0.1
                     )
 
@@ -139,7 +149,7 @@ private struct GeneralSettingsTab: View {
                     }
                 }
             } header: {
-                Text(l10n.sectionCalibration)
+                Text(l10n.sectionCalibration(rangeText: store.calibrationRangeDisplayText))
             }
 
             Section {
@@ -335,7 +345,13 @@ private struct PresetsSettingsTab: View {
             } header: {
                 Text(l10n.sectionPresetsHeader)
             } footer: {
-                Text(l10n.presetsFooter(minCm: store.minDisplayHeightCm, maxCm: store.maxDisplayHeightCm))
+                Text(
+                    l10n.presetsFooter(
+                        minText: store.formatHeightValueOnly(cm: store.minDisplayHeightCm),
+                        maxText: store.formatHeightValueOnly(cm: store.maxDisplayHeightCm),
+                        unitSymbol: store.heightUnit.symbol
+                    )
+                )
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -371,7 +387,7 @@ private struct PresetEditorRow: View {
         self.preset = preset
         _name = ViewState(initialValue: preset.name)
         _heightCm = ViewState(initialValue: preset.heightCm)
-        _heightText = ViewState(initialValue: String(format: "%.1f", preset.heightCm))
+        _heightText = ViewState(initialValue: store.formatHeightValueOnly(cm: preset.heightCm))
         _validationWarning = ViewState(initialValue: nil)
     }
 
@@ -398,12 +414,14 @@ private struct PresetEditorRow: View {
 
                 TextField(l10n.placeholderPresetName, text: $name)
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 112)
+                    .frame(width: 170)
                     .onChange(of: name) { _, newValue in
-                        store.updatePreset(id: preset.id, name: newValue, heightCm: heightCm)
+                        if newValue != preset.name {
+                            store.updatePreset(id: preset.id, name: newValue, heightCm: heightCm)
+                        }
                     }
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 TextField(l10n.placeholderHeight, text: $heightText)
                     .textFieldStyle(.roundedBorder)
@@ -424,30 +442,34 @@ private struct PresetEditorRow: View {
                 Stepper(
                     "",
                     value: Binding(
-                        get: { heightCm },
-                        set: { newValue in
-                            let clamped = min(max(newValue, store.minDisplayHeightCm), store.maxDisplayHeightCm)
+                        get: {
+                            let val = store.displayValue(fromCm: heightCm)
+                            return (val * 10.0).rounded() / 10.0
+                        },
+                        set: { newDisplayValue in
+                            let convertedCm = store.cmValue(fromDisplay: newDisplayValue)
+                            let clamped = min(max(convertedCm, store.minDisplayHeightCm), store.maxDisplayHeightCm)
                             heightCm = (clamped * 10.0).rounded() / 10.0
-                            heightText = String(format: "%.1f", heightCm)
+                            heightText = store.formatHeightValueOnly(cm: heightCm)
                             validationWarning = nil
                             store.updatePreset(id: preset.id, name: name, heightCm: heightCm)
                         }
                     ),
-                    in: store.minDisplayHeightCm...store.maxDisplayHeightCm,
-                    step: 0.5
+                    in: displayRange,
+                    step: store.presetStepDisplayValue
                 )
                 .labelsHidden()
 
-                Text("cm")
+                Text(store.heightUnit.symbol)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .frame(width: 20, alignment: .leading)
+                    .frame(width: 22, alignment: .leading)
 
                 Button(l10n.buttonSetCurrent) {
                     store.saveCurrentHeightToPreset(id: preset.id)
                     if let updated = store.presets.first(where: { $0.id == preset.id }) {
                         heightCm = updated.heightCm
-                        heightText = String(format: "%.1f", updated.heightCm)
+                        heightText = store.formatHeightValueOnly(cm: updated.heightCm)
                         validationWarning = nil
                     }
                 }
@@ -470,42 +492,69 @@ private struct PresetEditorRow: View {
         .onChange(of: preset.heightCm) { _, newValue in
             if abs(heightCm - newValue) > 0.05 {
                 heightCm = newValue
-                heightText = String(format: "%.1f", newValue)
+                heightText = store.formatHeightValueOnly(cm: newValue)
                 validationWarning = nil
             }
+        }
+        .onChange(of: store.heightUnit) { _, _ in
+            heightText = store.formatHeightValueOnly(cm: heightCm)
+            validationWarning = nil
         }
         .onChange(of: preset.name) { _, newValue in
             if name != newValue {
                 name = newValue
             }
         }
+        .onAppear {
+            heightText = store.formatHeightValueOnly(cm: heightCm)
+            if name != preset.name {
+                name = preset.name
+            }
+            validationWarning = nil
+        }
+    }
+
+    private var displayRange: ClosedRange<Double> {
+        let minVal = (store.displayValue(fromCm: store.minDisplayHeightCm) * 10.0).rounded() / 10.0
+        let maxVal = (store.displayValue(fromCm: store.maxDisplayHeightCm) * 10.0).rounded() / 10.0
+        return minVal...max(minVal, maxVal)
     }
 
     private func handleHeightTextChange(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let parsed = Double(trimmed) else {
-            validationWarning = l10n.warningInvalidNumber(minCm: store.minDisplayHeightCm, maxCm: store.maxDisplayHeightCm)
+        let minStr = store.formatHeightValueOnly(cm: store.minDisplayHeightCm)
+        let maxStr = store.formatHeightValueOnly(cm: store.maxDisplayHeightCm)
+        let unitSym = store.heightUnit.symbol
+
+        // 若文本与当前 heightCm 格式化后的值一致，直接跳过避免切换单位触发多余写入
+        if trimmed == store.formatHeightValueOnly(cm: heightCm) {
+            validationWarning = nil
             return
         }
 
-        switch store.validatePresetHeight(cm: parsed) {
+        guard !trimmed.isEmpty, let parsed = Double(trimmed) else {
+            validationWarning = l10n.warningInvalidNumber(minText: minStr, maxText: maxStr, unitSymbol: unitSym)
+            return
+        }
+
+        switch store.validatePresetDisplayHeight(parsed) {
         case .valid(let validCm):
             heightCm = validCm
             validationWarning = nil
             store.updatePreset(id: preset.id, name: name, heightCm: validCm)
         case .belowMinimum(let minCm):
             heightCm = minCm
-            validationWarning = l10n.warningBelowMin(minCm)
+            validationWarning = l10n.warningBelowMin(minStr, unitSymbol: unitSym)
             store.updatePreset(id: preset.id, name: name, heightCm: minCm)
         case .aboveMaximum(let maxCm):
             heightCm = maxCm
-            validationWarning = l10n.warningAboveMax(maxCm)
+            validationWarning = l10n.warningAboveMax(maxStr, unitSymbol: unitSym)
             store.updatePreset(id: preset.id, name: name, heightCm: maxCm)
         }
     }
 
     private func normalizeHeightInput() {
-        heightText = String(format: "%.1f", heightCm)
+        heightText = store.formatHeightValueOnly(cm: heightCm)
         validationWarning = nil
     }
 }
@@ -536,6 +585,7 @@ private struct HotkeysSettingsTab: View {
                         HStack(spacing: 10) {
                             SettingsIconBadge(systemName: iconName(for: action), color: iconColor(for: action))
                             Text(l10n.hotkeyActionTitle(action))
+                                .font(.system(size: 14))
                         }
                     }
                 }
@@ -543,6 +593,7 @@ private struct HotkeysSettingsTab: View {
                 Text(l10n.sectionGlobalShortcuts)
             } footer: {
                 Text(l10n.shortcutsFooter)
+                    .font(.system(size: 12.5))
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -588,7 +639,7 @@ private struct AboutSettingsTab: View {
     let l10n: L10n
 
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.3"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.4"
     }
 
     var body: some View {
@@ -630,15 +681,6 @@ private struct AboutSettingsTab: View {
                     HStack(spacing: 10) {
                         SettingsIconBadge(systemName: "globe", color: .blue)
                         Text(l10n.labelHomepage)
-                    }
-                }
-
-                LabeledContent {
-                    Link("oneman.work", destination: URL(string: "https://oneman.work")!)
-                } label: {
-                    HStack(spacing: 10) {
-                        SettingsIconBadge(systemName: "sparkles", color: .indigo)
-                        Text(l10n.labelBrand)
                     }
                 }
 

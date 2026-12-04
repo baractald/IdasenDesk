@@ -22,11 +22,11 @@ struct ShortcutRecorderView: View {
                 }
             } label: {
                 Text(buttonLabel)
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .font(.system(size: 14, weight: .medium, design: .monospaced))
                     .foregroundStyle(labelColor)
-                    .frame(minWidth: 118)
-                    .padding(.vertical, 4)
-                    .padding(.horizontal, 10)
+                    .frame(minWidth: 132)
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, 12)
                     .background(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(isRecording ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.06))
@@ -46,7 +46,7 @@ struct ShortcutRecorderView: View {
                     onChange(nil)
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 13))
+                        .font(.system(size: 15))
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)

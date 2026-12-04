@@ -66,6 +66,7 @@ final class DeskStore {
     var appLanguage: AppLanguage {
         didSet {
             defaults.set(appLanguage.rawValue, forKey: Keys.appLanguage)
+            syncLocalizedDefaultPresetNames(for: appLanguage.resolve())
         }
     }
 
@@ -136,8 +137,13 @@ final class DeskStore {
 
         let initialL10n = L10n(language: loadedLanguage.resolve())
 
-        if let loadedPresets = Self.loadJSON([DeskPreset].self, from: defaults, key: Keys.presets),
+        if var loadedPresets = Self.loadJSON([DeskPreset].self, from: defaults, key: Keys.presets),
            loadedPresets.count == 4 {
+            for index in loadedPresets.indices {
+                if L10n.isDefaultPresetName(loadedPresets[index].name, forId: loadedPresets[index].id) {
+                    loadedPresets[index].name = initialL10n.defaultPresetName(id: loadedPresets[index].id)
+                }
+            }
             self.presets = loadedPresets
         } else {
             self.presets = DeskPreset.defaults(for: initialL10n)
@@ -256,6 +262,85 @@ final class DeskStore {
             return String(format: "%.1f", cm)
         case .inch:
             return String(format: "%.1f", LinakProtocol.cmToInches(cm))
+        }
+    }
+
+    func displayValue(fromCm cm: Double) -> Double {
+        switch heightUnit {
+        case .cm: return cm
+        case .inch: return LinakProtocol.cmToInches(cm)
+        }
+    }
+
+    func cmValue(fromDisplay value: Double) -> Double {
+        switch heightUnit {
+        case .cm: return value
+        case .inch: return LinakProtocol.inchesToCm(value)
+        }
+    }
+
+    func formatSignedOffset(cm: Double) -> String {
+        let displayed = displayValue(fromCm: cm)
+        let normalized = abs(displayed) < 0.05 ? 0.0 : displayed
+        return String(format: "%+.1f %@", normalized, heightUnit.symbol)
+    }
+
+    var calibrationRangeDisplayText: String {
+        switch heightUnit {
+        case .cm:
+            return String(format: "±%.1f cm", LinakConstants.calibrationOffsetRange.upperBound)
+        case .inch:
+            let maxIn = (LinakProtocol.cmToInches(LinakConstants.calibrationOffsetRange.upperBound) * 10.0).rounded(.down) / 10.0
+            return String(format: "±%.1f in", maxIn)
+        }
+    }
+
+    var calibrationDisplayRange: ClosedRange<Double> {
+        switch heightUnit {
+        case .cm:
+            return LinakConstants.calibrationOffsetRange
+        case .inch:
+            let maxIn = (LinakProtocol.cmToInches(LinakConstants.calibrationOffsetRange.upperBound) * 10.0).rounded(.down) / 10.0
+            return -maxIn...maxIn
+        }
+    }
+
+    var presetStepDisplayValue: Double {
+        heightUnit == .cm ? 0.5 : 0.2
+    }
+
+    /// 校验用户在当前显示单位下输入的预设高度（兼容英寸模式一位小数边界舍入）。
+    func validatePresetDisplayHeight(_ displayVal: Double) -> PresetHeightValidation {
+        let minDisplayRounded = (displayValue(fromCm: minDisplayHeightCm) * 10.0).rounded() / 10.0
+        let maxDisplayRounded = (displayValue(fromCm: maxDisplayHeightCm) * 10.0).rounded() / 10.0
+
+        if displayVal < minDisplayRounded - 0.0001 {
+            return .belowMinimum(minCm: minDisplayHeightCm)
+        }
+        if displayVal > maxDisplayRounded + 0.0001 {
+            return .aboveMaximum(maxCm: maxDisplayHeightCm)
+        }
+        let convertedCm = cmValue(fromDisplay: displayVal)
+        let clampedCm = min(max(convertedCm, minDisplayHeightCm), maxDisplayHeightCm)
+        let roundedCm = (clampedCm * 10.0).rounded() / 10.0
+        return .valid(min(max(roundedCm, minDisplayHeightCm), maxDisplayHeightCm))
+    }
+
+    private func syncLocalizedDefaultPresetNames(for language: ResolvedLanguage) {
+        let targetL10n = L10n(language: language)
+        var updated = presets
+        var changed = false
+        for index in updated.indices {
+            if L10n.isDefaultPresetName(updated[index].name, forId: updated[index].id) {
+                let localizedName = targetL10n.defaultPresetName(id: updated[index].id)
+                if updated[index].name != localizedName {
+                    updated[index].name = localizedName
+                    changed = true
+                }
+            }
+        }
+        if changed {
+            presets = updated
         }
     }
 

@@ -4,7 +4,7 @@ const SECURITY_HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin"
 };
 
-const CURRENT_VERSION = "1.0.3";
+const CURRENT_VERSION = "1.0.4";
 
 export default {
   async fetch(request, env) {

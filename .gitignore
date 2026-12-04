@@ -1,0 +1,23 @@
+# SwiftPM / Xcode
+.build/
+.swiftpm/
+*.xcuserstate
+*.xcworkspace
+
+# Build outputs & distribution archives
+dist/
+*.dmg
+*.zip
+
+# macOS
+.DS_Store
+
+# Signing / Secrets
+*.p12
+*.cer
+*.p8
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*

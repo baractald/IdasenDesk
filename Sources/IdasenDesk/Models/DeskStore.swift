@@ -1,0 +1,434 @@
+import AppKit
+import Foundation
+import Observation
+import ServiceManagement
+
+/// 应用主状态仓库：管理预设、校准、单位、持久化、蓝牙/Mock 切换与 Carbon 全局热键。
+@MainActor
+@Observable
+final class DeskStore {
+    private enum Keys {
+        static let savedDeviceUUID = "idasen.savedDeviceUUID"
+        static let savedDeviceName = "idasen.savedDeviceName"
+        static let presets = "idasen.presets"
+        static let calibrationOffsetCm = "idasen.calibrationOffsetCm"
+        static let heightUnit = "idasen.heightUnit"
+        static let menuBarDisplayMode = "idasen.menuBarDisplayMode"
+        static let isMockMode = "idasen.isMockMode"
+        static let hotkeyBindings = "idasen.hotkeyBindings"
+    }
+
+    // MARK: - Persisted Settings
+
+    var savedDeviceUUID: UUID? {
+        didSet {
+            defaults.set(savedDeviceUUID?.uuidString, forKey: Keys.savedDeviceUUID)
+        }
+    }
+
+    var savedDeviceName: String? {
+        didSet {
+            defaults.set(savedDeviceName, forKey: Keys.savedDeviceName)
+        }
+    }
+
+    var presets: [DeskPreset] {
+        didSet {
+            saveJSON(presets, forKey: Keys.presets)
+        }
+    }
+
+    var calibrationOffsetCm: Double {
+        didSet {
+            let clamped = LinakProtocol.clampCalibration(calibrationOffsetCm)
+            if clamped != calibrationOffsetCm {
+                calibrationOffsetCm = clamped
+                return
+            }
+            defaults.set(calibrationOffsetCm, forKey: Keys.calibrationOffsetCm)
+        }
+    }
+
+    var heightUnit: HeightUnit {
+        didSet {
+            defaults.set(heightUnit.rawValue, forKey: Keys.heightUnit)
+        }
+    }
+
+    var menuBarDisplayMode: MenuBarDisplayMode {
+        didSet {
+            defaults.set(menuBarDisplayMode.rawValue, forKey: Keys.menuBarDisplayMode)
+        }
+    }
+
+    var isMockMode: Bool {
+        didSet {
+            guard oldValue != isMockMode else { return }
+            defaults.set(isMockMode, forKey: Keys.isMockMode)
+            if enableHardwareAndHotkeys {
+                switchController()
+            }
+        }
+    }
+
+    var hotkeyBindings: [HotkeyAction: HotkeyBinding] {
+        didSet {
+            let rawDict = Dictionary(uniqueKeysWithValues: hotkeyBindings.map { ($0.key.rawValue, $0.value) })
+            saveJSON(rawDict, forKey: Keys.hotkeyBindings)
+            hotkeyManager?.syncBindings(hotkeyBindings)
+        }
+    }
+
+    // MARK: - Live Controller Mirrors
+
+    private(set) var connectionState: DeskConnectionState = .disconnected
+    private(set) var movementState: DeskMovementState = .idle
+    private(set) var currentRawHeight: UInt16?
+    private(set) var currentRawSpeed: Int16 = 0
+    private(set) var discoveredDesks: [DiscoveredDesk] = []
+    private(set) var connectedDeviceID: UUID?
+    private(set) var connectedDeviceName: String?
+
+    var launchAtLoginEnabled: Bool = false
+    var launchAtLoginError: String?
+
+    private let defaults: UserDefaults
+    private let enableHardwareAndHotkeys: Bool
+    private var activeController: (any DeskController)?
+    private var hotkeyManager: GlobalHotkeyManager?
+    private var wakeObserver: NSObjectProtocol?
+
+    init(defaults: UserDefaults = .standard, enableHardwareAndHotkeys: Bool = true) {
+        self.defaults = defaults
+        self.enableHardwareAndHotkeys = enableHardwareAndHotkeys
+
+        if let uuidString = defaults.string(forKey: Keys.savedDeviceUUID) {
+            self.savedDeviceUUID = UUID(uuidString: uuidString)
+        } else {
+            self.savedDeviceUUID = nil
+        }
+        self.savedDeviceName = defaults.string(forKey: Keys.savedDeviceName)
+
+        if let loadedPresets = Self.loadJSON([DeskPreset].self, from: defaults, key: Keys.presets),
+           loadedPresets.count == 4 {
+            self.presets = loadedPresets
+        } else {
+            self.presets = DeskPreset.defaults
+        }
+
+        let storedOffset = defaults.object(forKey: Keys.calibrationOffsetCm) as? Double ?? 0.0
+        self.calibrationOffsetCm = LinakProtocol.clampCalibration(storedOffset)
+
+        if let unitRaw = defaults.string(forKey: Keys.heightUnit),
+           let unit = HeightUnit(rawValue: unitRaw) {
+            self.heightUnit = unit
+        } else {
+            self.heightUnit = .cm
+        }
+
+        if let modeRaw = defaults.string(forKey: Keys.menuBarDisplayMode),
+           let mode = MenuBarDisplayMode(rawValue: modeRaw) {
+            self.menuBarDisplayMode = mode
+        } else {
+            self.menuBarDisplayMode = .iconAndHeight
+        }
+
+        self.isMockMode = defaults.bool(forKey: Keys.isMockMode)
+
+        if let rawDict = Self.loadJSON([String: HotkeyBinding].self, from: defaults, key: Keys.hotkeyBindings) {
+            var parsed: [HotkeyAction: HotkeyBinding] = [:]
+            for (k, v) in rawDict {
+                if let action = HotkeyAction(rawValue: k) {
+                    parsed[action] = v
+                }
+            }
+            self.hotkeyBindings = parsed
+        } else {
+            self.hotkeyBindings = [:]
+        }
+
+        guard enableHardwareAndHotkeys else { return }
+
+        self.launchAtLoginEnabled = (SMAppService.mainApp.status == .enabled)
+        setupHotkeys()
+        setupWakeNotification()
+        switchController()
+    }
+
+    // MARK: - Computed Display Helpers
+
+    var currentHeightCm: Double? {
+        guard let raw = currentRawHeight else { return nil }
+        return LinakProtocol.rawToCm(raw, calibrationOffsetCm: calibrationOffsetCm)
+    }
+
+    var formattedCurrentHeight: String {
+        guard let cm = currentHeightCm else { return "--" }
+        return formatHeight(cm: cm)
+    }
+
+    var menuBarTitle: String {
+        guard menuBarDisplayMode == .iconAndHeight else { return "" }
+        guard let cm = currentHeightCm else {
+            return connectionState.isConnected ? "--" : ""
+        }
+        return formatHeight(cm: cm)
+    }
+
+    var menuBarSymbolName: String {
+        if case .bluetoothUnavailable = connectionState {
+            return "exclamationmark.triangle"
+        }
+        switch movementState {
+        case .movingToTarget, .joggingUp, .joggingDown:
+            return "arrow.up.arrow.down.circle.fill"
+        case .abortedSafety:
+            return "exclamationmark.octagon.fill"
+        case .idle:
+            return connectionState.isConnected ? "table.furniture.fill" : "table.furniture"
+        }
+    }
+
+    var minDisplayHeightCm: Double {
+        LinakProtocol.rawToCm(LinakConstants.minRawHeight, calibrationOffsetCm: calibrationOffsetCm)
+    }
+
+    var maxDisplayHeightCm: Double {
+        LinakProtocol.rawToCm(LinakConstants.maxRawHeight, calibrationOffsetCm: calibrationOffsetCm)
+    }
+
+    func formatHeight(cm: Double) -> String {
+        switch heightUnit {
+        case .cm:
+            return String(format: "%.1f cm", cm)
+        case .inch:
+            return String(format: "%.1f in", LinakProtocol.cmToInches(cm))
+        }
+    }
+
+    func formatHeightValueOnly(cm: Double) -> String {
+        switch heightUnit {
+        case .cm:
+            return String(format: "%.1f", cm)
+        case .inch:
+            return String(format: "%.1f", LinakProtocol.cmToInches(cm))
+        }
+    }
+
+    func hotkeyBinding(for action: HotkeyAction) -> HotkeyBinding? {
+        hotkeyBindings[action]
+    }
+
+    func setHotkeyBinding(_ binding: HotkeyBinding?, for action: HotkeyAction) {
+        if let binding {
+            // 若其他动作已使用同一快捷键，则自动解除冲突绑定
+            for (existingAction, existingBinding) in hotkeyBindings where existingAction != action {
+                if existingBinding.keyCode == binding.keyCode
+                    && existingBinding.carbonModifiers == binding.carbonModifiers {
+                    hotkeyBindings.removeValue(forKey: existingAction)
+                }
+            }
+            hotkeyBindings[action] = binding
+        } else {
+            hotkeyBindings.removeValue(forKey: action)
+        }
+    }
+
+    func setHotkeyRecordingActive(_ active: Bool) {
+        if active {
+            hotkeyManager?.suspend()
+        } else {
+            hotkeyManager?.resume()
+        }
+    }
+
+    // MARK: - Desk Actions
+
+    func startScanning() {
+        activeController?.startScanning()
+    }
+
+    func stopScanning() {
+        activeController?.stopScanning()
+    }
+
+    func connect(to deviceID: UUID) {
+        activeController?.connect(to: deviceID)
+    }
+
+    func reconnectSavedDevice() {
+        if let uuid = savedDeviceUUID {
+            activeController?.reconnectSavedDevice(uuid: uuid)
+        } else {
+            startScanning()
+        }
+    }
+
+    func disconnect() {
+        activeController?.disconnect()
+    }
+
+    func forgetSavedDevice() {
+        disconnect()
+        savedDeviceUUID = nil
+        savedDeviceName = nil
+    }
+
+    func moveToPreset(_ preset: DeskPreset) {
+        let targetRaw = LinakProtocol.cmToRaw(preset.heightCm, calibrationOffsetCm: calibrationOffsetCm)
+        activeController?.moveTo(rawHeight: targetRaw)
+    }
+
+    func moveToPreset(id: Int) {
+        guard let preset = presets.first(where: { $0.id == id }) else { return }
+        moveToPreset(preset)
+    }
+
+    func moveToHeight(cm: Double) {
+        let targetRaw = LinakProtocol.cmToRaw(cm, calibrationOffsetCm: calibrationOffsetCm)
+        activeController?.moveTo(rawHeight: targetRaw)
+    }
+
+    /// 计算「坐/站智能切换」目标预设：当前更靠近坐姿则升往站姿，反之降回坐姿。
+    func nextSitStandTargetPreset(currentHeightCm: Double?) -> DeskPreset? {
+        guard let sit = presets.first(where: { $0.id == 1 }),
+              let stand = presets.first(where: { $0.id == 2 })
+        else { return nil }
+
+        guard let currentHeightCm else { return sit }
+        let distToSit = abs(currentHeightCm - sit.heightCm)
+        let distToStand = abs(currentHeightCm - stand.heightCm)
+        return distToSit <= distToStand ? stand : sit
+    }
+
+    func toggleSitStand() {
+        guard let target = nextSitStandTargetPreset(currentHeightCm: currentHeightCm) else { return }
+        moveToPreset(target)
+    }
+
+    func saveCurrentHeightToPreset(id: Int) {
+        guard let currentCm = currentHeightCm,
+              let index = presets.firstIndex(where: { $0.id == id })
+        else { return }
+        presets[index].heightCm = (currentCm * 10.0).rounded() / 10.0
+    }
+
+    func updatePreset(id: Int, name: String, heightCm: Double) {
+        guard let index = presets.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        presets[index].name = trimmed.isEmpty ? presets[index].name : trimmed
+        let clampedCm = min(max(heightCm, minDisplayHeightCm), maxDisplayHeightCm)
+        presets[index].heightCm = (clampedCm * 10.0).rounded() / 10.0
+    }
+
+    func startJogging(up: Bool) {
+        activeController?.startJogging(up: up)
+    }
+
+    func stop() {
+        activeController?.stop()
+    }
+
+    func handleSystemWake() {
+        activeController?.handleSystemWake()
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        launchAtLoginError = nil
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            launchAtLoginEnabled = (SMAppService.mainApp.status == .enabled)
+        } catch {
+            launchAtLoginEnabled = (SMAppService.mainApp.status == .enabled)
+            launchAtLoginError = "无法更新开机自启（请从 .app Bundle 运行）：\(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Private Setup
+
+    private func setupHotkeys() {
+        let manager = GlobalHotkeyManager()
+        manager.onTrigger = { [weak self] action in
+            self?.handleHotkeyAction(action)
+        }
+        manager.syncBindings(hotkeyBindings)
+        hotkeyManager = manager
+    }
+
+    private func handleHotkeyAction(_ action: HotkeyAction) {
+        switch action {
+        case .preset1: moveToPreset(id: 1)
+        case .preset2: moveToPreset(id: 2)
+        case .preset3: moveToPreset(id: 3)
+        case .preset4: moveToPreset(id: 4)
+        case .toggleSitStand: toggleSitStand()
+        case .stop: stop()
+        }
+    }
+
+    private func setupWakeNotification() {
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.handleSystemWake()
+            }
+        }
+    }
+
+    private func switchController() {
+        activeController?.onStateChange = nil
+        activeController?.stop()
+
+        let controller: any DeskController = isMockMode
+            ? MockDeskController()
+            : CoreBluetoothDesk()
+
+        controller.onStateChange = { [weak self] in
+            self?.syncFromController()
+        }
+        activeController = controller
+        syncFromController()
+
+        if !isMockMode, let uuid = savedDeviceUUID {
+            controller.reconnectSavedDevice(uuid: uuid)
+        }
+    }
+
+    private func syncFromController() {
+        guard let controller = activeController else { return }
+        connectionState = controller.connectionState
+        movementState = controller.movementState
+        currentRawHeight = controller.currentRawHeight
+        currentRawSpeed = controller.currentRawSpeed
+        discoveredDesks = controller.discoveredDesks
+        connectedDeviceID = controller.connectedDeviceID
+        connectedDeviceName = controller.connectedDeviceName
+
+        if !isMockMode, case .connected = controller.connectionState, let id = controller.connectedDeviceID {
+            savedDeviceUUID = id
+            if let name = controller.connectedDeviceName {
+                savedDeviceName = name
+            }
+        }
+    }
+
+    // MARK: - JSON Persistence Helpers
+
+    private func saveJSON<T: Encodable>(_ value: T, forKey key: String) {
+        if let data = try? JSONEncoder().encode(value) {
+            defaults.set(data, forKey: key)
+        }
+    }
+
+    private static func loadJSON<T: Decodable>(_ type: T.Type, from defaults: UserDefaults, key: String) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+}

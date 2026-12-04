@@ -639,7 +639,7 @@ private struct AboutSettingsTab: View {
     let l10n: L10n
 
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.4"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.5"
     }
 
     var body: some View {

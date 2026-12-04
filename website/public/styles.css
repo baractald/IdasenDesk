@@ -293,9 +293,21 @@ select:focus-visible {
   margin: 0 auto 18px;
   font-size: clamp(3rem, 6.8vw, 5.5rem);
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1.14;
   letter-spacing: -0.04em;
   max-width: 15ch;
+}
+
+:root[lang^="zh"] .hero-title {
+  font-size: clamp(2.5rem, 5.4vw, 4.5rem);
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  max-width: 18ch;
+}
+
+:root[lang^="zh"] h2 {
+  line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 
 .hero-lead {

@@ -12,8 +12,12 @@ struct ShortcutRecorderView: View {
     @ViewState private var isRecording = false
     @ViewState private var eventMonitor: Any?
 
+    private var showsClearButton: Bool {
+        binding != nil && !isRecording
+    }
+
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Button {
                 if isRecording {
                     stopRecording()
@@ -22,11 +26,12 @@ struct ShortcutRecorderView: View {
                 }
             } label: {
                 Text(buttonLabel)
-                    .font(.system(size: 14, weight: .medium, design: .monospaced))
+                    .font(.system(size: binding != nil && !isRecording ? 15 : 14, weight: .medium))
+                    .tracking(binding != nil && !isRecording ? 1.5 : 0)
                     .foregroundStyle(labelColor)
-                    .frame(minWidth: 132)
+                    .frame(width: 152)
                     .padding(.vertical, 5)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(isRecording ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.06))
@@ -41,17 +46,20 @@ struct ShortcutRecorderView: View {
             }
             .buttonStyle(.plain)
 
-            if binding != nil && !isRecording {
-                Button {
-                    onChange(nil)
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 15))
-                        .foregroundStyle(.tertiary)
-                }
-                .buttonStyle(.plain)
-                .help(l10n.recorderClearHelp)
+            Button {
+                onChange(nil)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.tertiary)
             }
+            .buttonStyle(.plain)
+            .frame(width: 18, height: 18)
+            .opacity(showsClearButton ? 1 : 0)
+            .disabled(!showsClearButton)
+            .allowsHitTesting(showsClearButton)
+            .accessibilityHidden(!showsClearButton)
+            .help(l10n.recorderClearHelp)
         }
         .onDisappear {
             stopRecording()

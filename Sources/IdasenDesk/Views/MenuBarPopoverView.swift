@@ -19,7 +19,7 @@ struct MenuBarPopoverView: View {
             footerSection
         }
         .padding(12)
-        .frame(width: 326)
+        .frame(width: 340)
         .animation(.snappy(duration: 0.22), value: store.movementState)
         .animation(.snappy(duration: 0.22), value: store.connectionState)
     }
@@ -419,11 +419,12 @@ private struct PresetTileButton: View {
 
                     if let hotkeyText {
                         Text(hotkeyText)
-                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                            .font(.system(size: 13, weight: .semibold))
+                            .tracking(0.8)
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 5.5)
-                            .padding(.vertical, 2)
-                            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+                            .padding(.horizontal, 6.5)
+                            .padding(.vertical, 2.5)
+                            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                     }
                 }
 
@@ -598,9 +599,10 @@ private struct SitStandToggleRow: View {
 
                 if let shortcutText {
                     Text(shortcutText)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .tracking(0.8)
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 7)
+                        .padding(.horizontal, 7.5)
                         .padding(.vertical, 2.5)
                         .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 }

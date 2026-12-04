@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// 设置窗口：遵循 macOS System Settings Grouped Form 规范。
@@ -25,8 +26,13 @@ struct SettingsView: View {
                 .tabItem {
                     Label("通用", systemImage: "gearshape")
                 }
+
+            AboutSettingsTab()
+                .tabItem {
+                    Label("关于", systemImage: "info.circle")
+                }
         }
-        .frame(width: 540, height: 470)
+        .frame(width: 540, height: 480)
     }
 }
 
@@ -460,6 +466,124 @@ private struct GeneralSettingsTab: View {
                 }
             } header: {
                 Text("系统")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+// MARK: - 关于
+
+private struct AboutSettingsTab: View {
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1"
+    }
+
+    private var buildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "2"
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(spacing: 8) {
+                    Image(nsImage: NSApplication.shared.applicationIconImage)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 64, height: 64)
+                        .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+
+                    Text("IdasenDesk")
+                        .font(.system(size: 18, weight: .semibold, design: .rounded))
+
+                    Text("版本 \(appVersion) (\(buildNumber))")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+
+                    HStack(spacing: 4) {
+                        Text("Made with")
+                        Image(systemName: "heart.fill")
+                            .foregroundStyle(.pink)
+                        Text("by oneman.work")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            }
+
+            Section {
+                LabeledContent {
+                    Link("idasendesk.oneman.work", destination: URL(string: "https://idasendesk.oneman.work")!)
+                } label: {
+                    HStack(spacing: 10) {
+                        SettingsIconBadge(systemName: "globe", color: .blue)
+                        Text("产品主页")
+                    }
+                }
+
+                LabeledContent {
+                    Link("oneman.work", destination: URL(string: "https://oneman.work")!)
+                } label: {
+                    HStack(spacing: 10) {
+                        SettingsIconBadge(systemName: "sparkles", color: .indigo)
+                        Text("品牌")
+                    }
+                }
+
+                LabeledContent {
+                    Text("GNU GPL v3.0")
+                        .foregroundStyle(.secondary)
+                } label: {
+                    HStack(spacing: 10) {
+                        SettingsIconBadge(systemName: "doc.text", color: .gray)
+                        Text("开源协议")
+                    }
+                }
+            } header: {
+                Text("项目信息")
+            }
+
+            Section {
+                HStack(spacing: 10) {
+                    SettingsIconBadge(systemName: "heart.fill", color: .pink)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("喜欢 IdasenDesk？")
+                            .font(.body.weight(.medium))
+                        Text("如果这款小工具提升了你的桌面体验，欢迎请作者喝杯咖啡")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+
+                    Link(destination: URL(string: "https://buymeacoffee.com/onemanwork")!) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "cup.and.saucer.fill")
+                            Text("Buy Me a Coffee")
+                            Image(systemName: "heart.fill")
+                                .font(.caption2)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.pink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.pink.opacity(0.12), in: Capsule())
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(Color.pink.opacity(0.28), lineWidth: 0.75)
+                        )
+                    }
+                }
+                .padding(.vertical, 2)
+            } header: {
+                Text("支持与赞助")
+            } footer: {
+                Text("© 2026 oneman.work · Powered by Swift & SwiftUI")
             }
         }
         .formStyle(.grouped)

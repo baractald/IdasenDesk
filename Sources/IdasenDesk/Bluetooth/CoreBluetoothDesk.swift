@@ -220,7 +220,7 @@ final class CoreBluetoothDesk: NSObject, DeskController {
             // 2. 闭环看门狗循环（每 200ms 写入指令，必要时自动回退至 99fa0002 驱动）
             while !Task.isCancelled {
                 if ContinuousClock.now >= deadline {
-                    self.abortWithSafetyStop(reason: "升降超时，已安全停止")
+                    self.abortWithSafetyStop(reason: .timeout)
                     return
                 }
 
@@ -288,7 +288,7 @@ final class CoreBluetoothDesk: NSObject, DeskController {
                         return
                     case .abortedObstructedOrInterrupted:
                         self.logger.warning("Safety abort mode=\(String(describing: mode), privacy: .public) targetRaw=\(clampedTarget, privacy: .public) rawHeight=\(sample.rawHeight, privacy: .public) rawSpeed=\(sample.rawSpeed, privacy: .public)")
-                        self.abortWithSafetyStop(reason: "检测到遇阻或人工拨片介入，已自动停止")
+                        self.abortWithSafetyStop(reason: .obstructedOrManualIntervention)
                         return
                     }
                 }
@@ -382,22 +382,22 @@ final class CoreBluetoothDesk: NSObject, DeskController {
                 reconnectSavedDevice(uuid: uuid)
             }
         case .poweredOff:
-            connectionState = .bluetoothUnavailable("蓝牙已关闭")
+            connectionState = .bluetoothUnavailable(.poweredOff)
             notifyChange()
         case .unauthorized:
-            connectionState = .bluetoothUnavailable("未授予蓝牙权限")
+            connectionState = .bluetoothUnavailable(.unauthorized)
             notifyChange()
         case .unsupported:
-            connectionState = .bluetoothUnavailable("设备不支持低功耗蓝牙")
+            connectionState = .bluetoothUnavailable(.unsupported)
             notifyChange()
         case .resetting:
-            connectionState = .bluetoothUnavailable("蓝牙正在重置")
+            connectionState = .bluetoothUnavailable(.resetting)
             notifyChange()
         case .unknown:
             connectionState = .disconnected
             notifyChange()
         @unknown default:
-            connectionState = .bluetoothUnavailable("未知状态")
+            connectionState = .bluetoothUnavailable(.unknown)
             notifyChange()
         }
     }
@@ -444,7 +444,7 @@ final class CoreBluetoothDesk: NSObject, DeskController {
         notifyChange()
     }
 
-    private func abortWithSafetyStop(reason: String) {
+    private func abortWithSafetyStop(reason: SafetyAbortReason) {
         cancelMotion(sendStopCommand: true)
         movementState = .abortedSafety(reason)
         notifyChange()

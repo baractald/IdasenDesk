@@ -5,6 +5,7 @@ import SwiftUI
 /// SwiftUI 快捷键录制控件：按键帽样式展示，录制期间自动挂起全局热键。
 struct ShortcutRecorderView: View {
     let binding: HotkeyBinding?
+    let l10n: L10n
     let onChange: (HotkeyBinding?) -> Void
     let onRecordingStateChange: (Bool) -> Void
 
@@ -49,7 +50,7 @@ struct ShortcutRecorderView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
-                .help("清除快捷键")
+                .help(l10n.recorderClearHelp)
             }
         }
         .onDisappear {
@@ -59,9 +60,9 @@ struct ShortcutRecorderView: View {
 
     private var buttonLabel: String {
         if isRecording {
-            return "按下快捷键…"
+            return l10n.recorderPressKeys
         }
-        return binding?.displayString ?? "点击录制"
+        return binding?.displayString ?? l10n.recorderClickToRecord
     }
 
     private var labelColor: Color {

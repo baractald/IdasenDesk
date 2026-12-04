@@ -185,4 +185,37 @@ struct LinakProtocolTests {
         #expect(reloaded.validatePresetHeight(cm: 130.0) == .aboveMaximum(maxCm: 128.5))
         #expect(reloaded.validatePresetHeight(cm: 95.04) == .valid(95.0))
     }
+
+    @Test("Default global hotkeys are built-in and language resolution follows system with English fallback")
+    @MainActor
+    func testDefaultHotkeysAndLocalization() {
+        let suiteName = "com.idasendesk.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = DeskStore(defaults: defaults, enableHardwareAndHotkeys: false)
+        #expect(store.hotkeyBinding(for: .preset1)?.displayString == "⌃⌥⌘↓")
+        #expect(store.hotkeyBinding(for: .preset2)?.displayString == "⌃⌥⌘↑")
+        #expect(store.hotkeyBinding(for: .toggleSitStand)?.displayString == "⌃⌥⌘D")
+        #expect(store.hotkeyBinding(for: .stop)?.displayString == "⌃⌥⌘S")
+
+        // Clearing a shortcut stays cleared across reloads
+        store.setHotkeyBinding(nil, for: .stop)
+        let reloaded = DeskStore(defaults: defaults, enableHardwareAndHotkeys: false)
+        #expect(reloaded.hotkeyBinding(for: .stop) == nil)
+        #expect(reloaded.hotkeyBinding(for: .toggleSitStand)?.displayString == "⌃⌥⌘D")
+
+        // Reset restores all 4 built-in defaults
+        reloaded.resetDefaultHotkeys()
+        #expect(reloaded.hotkeyBinding(for: .stop)?.displayString == "⌃⌥⌘S")
+
+        // Language resolution & fallback to English
+        #expect(AppLanguage.system.resolve(preferredLanguages: ["sv-SE", "en-US"]) == .sv)
+        #expect(AppLanguage.system.resolve(preferredLanguages: ["zh-Hant-TW", "en-US"]) == .zhHant)
+        #expect(AppLanguage.system.resolve(preferredLanguages: ["zh-HK"]) == .zhHant)
+        #expect(AppLanguage.system.resolve(preferredLanguages: ["zh-Hans-CN"]) == .zhHans)
+        #expect(AppLanguage.system.resolve(preferredLanguages: ["en-GB"]) == .en)
+        #expect(AppLanguage.system.resolve(preferredLanguages: ["ja-JP", "fr-FR"]) == .en)
+        #expect(AppLanguage.sv.resolve(preferredLanguages: ["zh-Hans-CN"]) == .sv)
+    }
 }

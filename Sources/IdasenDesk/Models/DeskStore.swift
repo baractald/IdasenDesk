@@ -14,8 +14,10 @@ final class DeskStore {
         static let calibrationOffsetCm = "idasen.calibrationOffsetCm"
         static let heightUnit = "idasen.heightUnit"
         static let menuBarDisplayMode = "idasen.menuBarDisplayMode"
+        static let appLanguage = "idasen.appLanguage"
         static let isMockMode = "idasen.isMockMode"
         static let hotkeyBindings = "idasen.hotkeyBindings"
+        static let didSeedDefaultHotkeys = "idasen.didSeedDefaultHotkeys.v1"
     }
 
     // MARK: - Persisted Settings
@@ -59,6 +61,20 @@ final class DeskStore {
         didSet {
             defaults.set(menuBarDisplayMode.rawValue, forKey: Keys.menuBarDisplayMode)
         }
+    }
+
+    var appLanguage: AppLanguage {
+        didSet {
+            defaults.set(appLanguage.rawValue, forKey: Keys.appLanguage)
+        }
+    }
+
+    var resolvedLanguage: ResolvedLanguage {
+        appLanguage.resolve()
+    }
+
+    var l10n: L10n {
+        L10n(language: resolvedLanguage)
     }
 
     var isMockMode: Bool {
@@ -109,11 +125,22 @@ final class DeskStore {
         }
         self.savedDeviceName = defaults.string(forKey: Keys.savedDeviceName)
 
+        let loadedLanguage: AppLanguage
+        if let langRaw = defaults.string(forKey: Keys.appLanguage),
+           let lang = AppLanguage(rawValue: langRaw) {
+            loadedLanguage = lang
+        } else {
+            loadedLanguage = .system
+        }
+        self.appLanguage = loadedLanguage
+
+        let initialL10n = L10n(language: loadedLanguage.resolve())
+
         if let loadedPresets = Self.loadJSON([DeskPreset].self, from: defaults, key: Keys.presets),
            loadedPresets.count == 4 {
             self.presets = loadedPresets
         } else {
-            self.presets = DeskPreset.defaults
+            self.presets = DeskPreset.defaults(for: initialL10n)
         }
 
         let storedOffset = defaults.object(forKey: Keys.calibrationOffsetCm) as? Double ?? 0.0
@@ -135,17 +162,34 @@ final class DeskStore {
 
         self.isMockMode = defaults.bool(forKey: Keys.isMockMode)
 
+        let hasStoredHotkeys = defaults.data(forKey: Keys.hotkeyBindings) != nil
+        var loadedBindings: [HotkeyAction: HotkeyBinding] = [:]
         if let rawDict = Self.loadJSON([String: HotkeyBinding].self, from: defaults, key: Keys.hotkeyBindings) {
-            var parsed: [HotkeyAction: HotkeyBinding] = [:]
             for (k, v) in rawDict {
                 if let action = HotkeyAction(rawValue: k) {
-                    parsed[action] = v
+                    loadedBindings[action] = v
                 }
             }
-            self.hotkeyBindings = parsed
-        } else {
-            self.hotkeyBindings = [:]
         }
+
+        // 首次启动或从未写入出厂默认热键时，自动补齐内置快捷键（不覆盖用户已自定义项）
+        if !hasStoredHotkeys || !defaults.bool(forKey: Keys.didSeedDefaultHotkeys) {
+            for (action, defaultBinding) in HotkeyBinding.defaultBindings {
+                guard loadedBindings[action] == nil else { continue }
+                let conflictsWithExisting = loadedBindings.values.contains {
+                    $0.keyCode == defaultBinding.keyCode && $0.carbonModifiers == defaultBinding.carbonModifiers
+                }
+                if !conflictsWithExisting {
+                    loadedBindings[action] = defaultBinding
+                }
+            }
+            defaults.set(true, forKey: Keys.didSeedDefaultHotkeys)
+            let rawDict = Dictionary(uniqueKeysWithValues: loadedBindings.map { ($0.key.rawValue, $0.value) })
+            if let data = try? JSONEncoder().encode(rawDict) {
+                defaults.set(data, forKey: Keys.hotkeyBindings)
+            }
+        }
+        self.hotkeyBindings = loadedBindings
 
         guard enableHardwareAndHotkeys else { return }
 
@@ -240,6 +284,14 @@ final class DeskStore {
         } else {
             hotkeyManager?.resume()
         }
+    }
+
+    func resetDefaultHotkeys() {
+        hotkeyBindings = HotkeyBinding.defaultBindings
+    }
+
+    func resetDefaultPresets() {
+        presets = DeskPreset.defaults(for: l10n)
     }
 
     // MARK: - Desk Actions
@@ -363,7 +415,7 @@ final class DeskStore {
             launchAtLoginEnabled = (SMAppService.mainApp.status == .enabled)
         } catch {
             launchAtLoginEnabled = (SMAppService.mainApp.status == .enabled)
-            launchAtLoginError = "无法更新开机自启（请从 .app Bundle 运行）：\(error.localizedDescription)"
+            launchAtLoginError = l10n.launchAtLoginErrorText(error.localizedDescription)
         }
     }
 

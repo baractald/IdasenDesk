@@ -21,7 +21,7 @@ struct IdasenDeskApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("IdasenDesk 设置", id: "settings") {
+        Window(store.l10n.settingsWindowTitle, id: "settings") {
             SettingsView(store: store)
         }
         .windowResizability(.contentSize)

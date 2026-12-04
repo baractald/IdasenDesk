@@ -1,10 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// 紧凑型菜单栏遥控主面板（遵循 macOS Control Center / Menu Bar HIG 设计）。
+/// 紧凑型菜单栏遥控主面板（遵循 macOS Control Center / Menu Bar HIG 设计，支持 4 国语言即时切换）。
 struct MenuBarPopoverView: View {
     @Bindable var store: DeskStore
     @Environment(\.openWindow) private var openWindow
+
+    private var l10n: L10n { store.l10n }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -58,7 +60,7 @@ struct MenuBarPopoverView: View {
                     .foregroundStyle(.orange)
             }
 
-            HeaderIconButton(systemName: "gearshape.fill", helpText: "打开设置") {
+            HeaderIconButton(systemName: "gearshape.fill", helpText: l10n.openSettingsHelp) {
                 openSettingsWindow()
             }
         }
@@ -108,7 +110,7 @@ struct MenuBarPopoverView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
-                    Text(reason)
+                    Text(l10n.safetyAbortReason(reason))
                         .font(.system(size: 11))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -135,23 +137,23 @@ struct MenuBarPopoverView: View {
         switch store.movementState {
         case .idle:
             StatusPill(
-                text: store.connectionState.isConnected ? "已就绪" : "未连接",
+                text: store.connectionState.isConnected ? l10n.pillReady : l10n.pillDisconnected,
                 systemImage: store.connectionState.isConnected ? "checkmark.circle.fill" : "circle.dashed",
                 tint: store.connectionState.isConnected ? .green : .secondary
             )
         case .movingToTarget(let targetRaw):
             let targetCm = LinakProtocol.rawToCm(targetRaw, calibrationOffsetCm: store.calibrationOffsetCm)
             StatusPill(
-                text: "前往 \(store.formatHeight(cm: targetCm))",
+                text: l10n.pillMovingTo(store.formatHeight(cm: targetCm)),
                 systemImage: "arrow.up.arrow.down",
                 tint: .accentColor
             )
         case .joggingUp:
-            StatusPill(text: "上升中", systemImage: "arrow.up", tint: .accentColor)
+            StatusPill(text: l10n.pillMovingUp, systemImage: "arrow.up", tint: .accentColor)
         case .joggingDown:
-            StatusPill(text: "下降中", systemImage: "arrow.down", tint: .accentColor)
+            StatusPill(text: l10n.pillMovingDown, systemImage: "arrow.down", tint: .accentColor)
         case .abortedSafety:
-            StatusPill(text: "安全中止", systemImage: "hand.raised.fill", tint: .orange)
+            StatusPill(text: l10n.pillSafetyStop, systemImage: "hand.raised.fill", tint: .orange)
         }
     }
 
@@ -160,11 +162,11 @@ struct MenuBarPopoverView: View {
     private var presetsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("高度预设")
+                Text(l10n.sectionHeightPresets)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("右键保存当前高度")
+                Text(l10n.rightClickToSaveHint)
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
             }
@@ -182,6 +184,7 @@ struct MenuBarPopoverView: View {
                         preset: preset,
                         formattedHeight: store.formatHeight(cm: preset.heightCm),
                         hotkeyText: preset.hotkeyAction.flatMap { store.hotkeyBinding(for: $0)?.displayString },
+                        saveMenuTitle: l10n.saveCurrentHeightToPreset(preset.name),
                         isActive: isAtPreset(preset),
                         isDisabled: !store.connectionState.isConnected,
                         canSaveCurrent: store.currentHeightCm != nil,
@@ -199,7 +202,7 @@ struct MenuBarPopoverView: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 JogHoldButton(
-                    title: "上升",
+                    title: l10n.buttonUp,
                     systemImage: "chevron.up",
                     isDisabled: !store.connectionState.isConnected,
                     onPressStart: { store.startJogging(up: true) },
@@ -207,13 +210,14 @@ struct MenuBarPopoverView: View {
                 )
 
                 StopActionButton(
+                    title: l10n.buttonStop,
                     isMoving: store.movementState.isMoving,
                     isDisabled: !store.connectionState.isConnected && !store.movementState.isMoving,
                     action: { store.stop() }
                 )
 
                 JogHoldButton(
-                    title: "下降",
+                    title: l10n.buttonDown,
                     systemImage: "chevron.down",
                     isDisabled: !store.connectionState.isConnected,
                     onPressStart: { store.startJogging(up: false) },
@@ -236,7 +240,7 @@ struct MenuBarPopoverView: View {
         HStack(spacing: 8) {
             if !store.connectionState.isConnected {
                 PopoverMenuRow(
-                    title: store.savedDeviceUUID == nil ? "扫描附近升降桌…" : "重新连接",
+                    title: store.savedDeviceUUID == nil ? l10n.buttonScanNearby : l10n.buttonReconnect,
                     systemImage: "antenna.radiowaves.left.and.right",
                     trailingText: nil,
                     role: nil
@@ -248,14 +252,15 @@ struct MenuBarPopoverView: View {
             }
 
             PopoverMenuRow(
-                title: "退出",
+                title: l10n.buttonQuit,
                 systemImage: "power",
                 trailingText: nil,
                 role: .destructive
             ) {
                 NSApp.terminate(nil)
             }
-            .frame(width: 78)
+            .frame(minWidth: 78)
+            .fixedSize(horizontal: true, vertical: false)
         }
     }
 
@@ -273,26 +278,26 @@ struct MenuBarPopoverView: View {
         case .connecting(let name):
             return name
         case .scanning:
-            return "正在搜索升降桌"
+            return l10n.headerSearchingTitle
         case .disconnected:
             return store.savedDeviceName ?? "IKEA IDÅSEN"
         case .bluetoothUnavailable:
-            return "蓝牙不可用"
+            return l10n.headerBluetoothUnavailableTitle
         }
     }
 
     private var headerSubtitle: String {
         switch store.connectionState {
         case .connected:
-            return store.isMockMode ? "模拟控制器已连接" : "蓝牙低功耗已连接"
+            return store.isMockMode ? l10n.subtitleMockConnected : l10n.subtitleBleConnected
         case .connecting:
-            return "正在建立安全连接…"
+            return l10n.subtitleConnecting
         case .scanning:
-            return "寻找 LINAK DPG1C 控制器…"
+            return l10n.subtitleScanning
         case .disconnected:
-            return store.savedDeviceUUID == nil ? "点击设置扫描配对" : "设备未连接"
+            return store.savedDeviceUUID == nil ? l10n.subtitleOpenSettingsToPair : l10n.subtitleDisconnected
         case .bluetoothUnavailable(let reason):
-            return reason
+            return l10n.bluetoothUnavailableReason(reason)
         }
     }
 
@@ -324,9 +329,9 @@ struct MenuBarPopoverView: View {
 
     private var sitStandButtonTitle: String {
         guard let next = store.nextSitStandTargetPreset(currentHeightCm: store.currentHeightCm) else {
-            return "坐 / 站智能切换"
+            return l10n.sitStandDefaultTitle
         }
-        return "切换到「\(next.name)」· \(store.formatHeight(cm: next.heightCm))"
+        return l10n.switchToPreset(next.name, heightText: store.formatHeight(cm: next.heightCm))
     }
 
     private func isAtPreset(_ preset: DeskPreset) -> Bool {
@@ -381,6 +386,7 @@ private struct PresetTileButton: View {
     let preset: DeskPreset
     let formattedHeight: String
     let hotkeyText: String?
+    let saveMenuTitle: String
     let isActive: Bool
     let isDisabled: Bool
     let canSaveCurrent: Bool
@@ -443,7 +449,7 @@ private struct PresetTileButton: View {
         .opacity(isDisabled ? 0.5 : 1.0)
         .onHover { isHovering = $0 }
         .contextMenu {
-            Button("将当前高度保存到「\(preset.name)」") {
+            Button(saveMenuTitle) {
                 onSaveCurrent()
             }
             .disabled(!canSaveCurrent)
@@ -527,6 +533,7 @@ private struct JogHoldButton: View {
 }
 
 private struct StopActionButton: View {
+    let title: String
     let isMoving: Bool
     let isDisabled: Bool
     let action: () -> Void
@@ -538,7 +545,7 @@ private struct StopActionButton: View {
             HStack(spacing: 4) {
                 Image(systemName: "stop.fill")
                     .font(.system(size: 10, weight: .bold))
-                Text("停止")
+                Text(title)
                     .font(.system(size: 12, weight: .semibold))
             }
             .foregroundStyle(isMoving ? Color.white : Color.primary)

@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Foundation
 
 /// 高度显示单位。
@@ -11,26 +12,12 @@ enum HeightUnit: String, CaseIterable, Codable, Sendable {
         case .inch: return "in"
         }
     }
-
-    var displayName: String {
-        switch self {
-        case .cm: return "厘米 (cm)"
-        case .inch: return "英寸 (inch)"
-        }
-    }
 }
 
 /// 菜单栏状态文字显示模式。
 enum MenuBarDisplayMode: String, CaseIterable, Codable, Sendable {
     case iconAndHeight
     case iconOnly
-
-    var displayName: String {
-        switch self {
-        case .iconAndHeight: return "图标 + 实时高度"
-        case .iconOnly: return "仅显示图标"
-        }
-    }
 }
 
 /// 高度预设（固定 4 组：1 = 坐姿，2 = 站姿，3/4 = 自定义）。
@@ -39,12 +26,16 @@ struct DeskPreset: Identifiable, Codable, Equatable, Sendable {
     var name: String
     var heightCm: Double
 
-    static let defaults: [DeskPreset] = [
-        DeskPreset(id: 1, name: "坐姿", heightCm: 73.0),
-        DeskPreset(id: 2, name: "站姿", heightCm: 110.0),
-        DeskPreset(id: 3, name: "预设 3", heightCm: 85.0),
-        DeskPreset(id: 4, name: "预设 4", heightCm: 100.0)
-    ]
+    static let defaults: [DeskPreset] = defaults(for: L10n(language: .en))
+
+    static func defaults(for l10n: L10n) -> [DeskPreset] {
+        [
+            DeskPreset(id: 1, name: l10n.defaultPresetName(id: 1), heightCm: 73.0),
+            DeskPreset(id: 2, name: l10n.defaultPresetName(id: 2), heightCm: 110.0),
+            DeskPreset(id: 3, name: l10n.defaultPresetName(id: 3), heightCm: 85.0),
+            DeskPreset(id: 4, name: l10n.defaultPresetName(id: 4), heightCm: 100.0)
+        ]
+    }
 
     var hotkeyAction: HotkeyAction? {
         switch id {
@@ -82,17 +73,6 @@ enum HotkeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
     static func from(carbonID: UInt32) -> HotkeyAction? {
         allCases.first { $0.carbonID == carbonID }
     }
-
-    var title: String {
-        switch self {
-        case .preset1: return "预设 1（坐姿）"
-        case .preset2: return "预设 2（站姿）"
-        case .preset3: return "预设 3"
-        case .preset4: return "预设 4"
-        case .toggleSitStand: return "坐 / 站智能切换"
-        case .stop: return "紧急停止"
-        }
-    }
 }
 
 /// 已录制的全局快捷键绑定。
@@ -100,4 +80,19 @@ struct HotkeyBinding: Codable, Equatable, Sendable {
     let keyCode: UInt32
     let carbonModifiers: UInt32
     let displayString: String
+
+    /// 出厂自带默认全局快捷键（⌃⌥⌘ 组合，极低冲突）：
+    /// - 预设 1（坐姿）：⌃⌥⌘↓
+    /// - 预设 2（站姿）：⌃⌥⌘↑
+    /// - 坐/站智能切换：⌃⌥⌘D
+    /// - 紧急停止：⌃⌥⌘S
+    static let defaultBindings: [HotkeyAction: HotkeyBinding] = {
+        let mods = UInt32(controlKey | optionKey | cmdKey)
+        return [
+            .preset1: HotkeyBinding(keyCode: UInt32(kVK_DownArrow), carbonModifiers: mods, displayString: "⌃⌥⌘↓"),
+            .preset2: HotkeyBinding(keyCode: UInt32(kVK_UpArrow), carbonModifiers: mods, displayString: "⌃⌥⌘↑"),
+            .toggleSitStand: HotkeyBinding(keyCode: UInt32(kVK_ANSI_D), carbonModifiers: mods, displayString: "⌃⌥⌘D"),
+            .stop: HotkeyBinding(keyCode: UInt32(kVK_ANSI_S), carbonModifiers: mods, displayString: "⌃⌥⌘S")
+        ]
+    }()
 }

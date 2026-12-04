@@ -1,38 +1,40 @@
 import AppKit
 import SwiftUI
 
-/// 设置窗口：遵循 macOS System Settings Grouped Form 规范。
+/// 设置窗口：遵循 macOS System Settings Grouped Form 规范，支持 4 国语言即时切换。
 struct SettingsView: View {
     @Bindable var store: DeskStore
+
+    private var l10n: L10n { store.l10n }
 
     var body: some View {
         TabView {
             GeneralSettingsTab(store: store)
                 .tabItem {
-                    Label("通用", systemImage: "gearshape")
+                    Label(l10n.tabGeneral, systemImage: "gearshape")
                 }
 
             DeviceSettingsTab(store: store)
                 .tabItem {
-                    Label("设备", systemImage: "antenna.radiowaves.left.and.right")
+                    Label(l10n.tabDevice, systemImage: "antenna.radiowaves.left.and.right")
                 }
 
             PresetsSettingsTab(store: store)
                 .tabItem {
-                    Label("预设", systemImage: "slider.horizontal.3")
+                    Label(l10n.tabPresets, systemImage: "slider.horizontal.3")
                 }
 
             HotkeysSettingsTab(store: store)
                 .tabItem {
-                    Label("快捷键", systemImage: "keyboard")
+                    Label(l10n.tabShortcuts, systemImage: "keyboard")
                 }
 
-            AboutSettingsTab()
+            AboutSettingsTab(l10n: l10n)
                 .tabItem {
-                    Label("关于", systemImage: "info.circle")
+                    Label(l10n.tabAbout, systemImage: "info.circle")
                 }
         }
-        .frame(width: 540, height: 490)
+        .frame(width: 550, height: 500)
     }
 }
 
@@ -53,10 +55,124 @@ private struct SettingsIconBadge: View {
     }
 }
 
+// MARK: - 通用设置
+
+private struct GeneralSettingsTab: View {
+    @Bindable var store: DeskStore
+
+    private var l10n: L10n { store.l10n }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(selection: $store.appLanguage) {
+                    ForEach(AppLanguage.allCases) { lang in
+                        Text(lang.optionTitle(in: l10n)).tag(lang)
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        SettingsIconBadge(systemName: "globe", color: .indigo)
+                        Text(l10n.labelLanguage)
+                    }
+                }
+
+                Picker(selection: $store.heightUnit) {
+                    ForEach(HeightUnit.allCases, id: \.self) { unit in
+                        Text(l10n.heightUnitName(unit)).tag(unit)
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        SettingsIconBadge(systemName: "ruler", color: .blue)
+                        Text(l10n.labelHeightUnit)
+                    }
+                }
+
+                Picker(selection: $store.menuBarDisplayMode) {
+                    ForEach(MenuBarDisplayMode.allCases, id: \.self) { mode in
+                        Text(l10n.menuBarModeName(mode)).tag(mode)
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        SettingsIconBadge(systemName: "menubar.rectangle", color: .teal)
+                        Text(l10n.labelMenuBarDisplay)
+                    }
+                }
+            } header: {
+                Text(l10n.sectionDisplay)
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    LabeledContent {
+                        Text(String(format: "%+.1f cm", store.calibrationOffsetCm))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    } label: {
+                        HStack(spacing: 10) {
+                            SettingsIconBadge(systemName: "dial.medium", color: .purple)
+                            Text(l10n.labelCalibrationOffset)
+                        }
+                    }
+
+                    Slider(
+                        value: $store.calibrationOffsetCm,
+                        in: LinakConstants.calibrationOffsetRange,
+                        step: 0.1
+                    )
+
+                    HStack {
+                        if let currentCm = store.currentHeightCm {
+                            Text(l10n.currentDisplayedHeight(store.formatHeight(cm: currentCm)))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(l10n.calibrationConnectHint)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer()
+                        Button(l10n.buttonResetZero) {
+                            store.calibrationOffsetCm = 0.0
+                        }
+                        .disabled(store.calibrationOffsetCm == 0.0)
+                    }
+                }
+            } header: {
+                Text(l10n.sectionCalibration)
+            }
+
+            Section {
+                Toggle(isOn: Binding(
+                    get: { store.launchAtLoginEnabled },
+                    set: { store.setLaunchAtLogin($0) }
+                )) {
+                    HStack(spacing: 10) {
+                        SettingsIconBadge(systemName: "power.circle.fill", color: .green)
+                        Text(l10n.toggleLaunchAtLogin)
+                    }
+                }
+
+                if let error = store.launchAtLoginError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } header: {
+                Text(l10n.sectionSystem)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
 // MARK: - 设备设置
 
 private struct DeviceSettingsTab: View {
     @Bindable var store: DeskStore
+
+    private var l10n: L10n { store.l10n }
 
     var body: some View {
         Form {
@@ -65,15 +181,16 @@ private struct DeviceSettingsTab: View {
                     HStack(spacing: 10) {
                         SettingsIconBadge(systemName: "cpu", color: .orange)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Mock 模拟模式")
-                            Text("无需连接实体升降桌即可测试面板与全局快捷键")
+                            Text(l10n.toggleMockModeTitle)
+                            Text(l10n.toggleMockModeSubtitle)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
             } header: {
-                Text("调试模式")
+                Text(l10n.sectionDebugMode)
             }
 
             Section {
@@ -82,13 +199,13 @@ private struct DeviceSettingsTab: View {
                         Circle()
                             .fill(connectionStatusColor)
                             .frame(width: 7, height: 7)
-                        Text(store.connectionState.displayText)
+                        Text(l10n.connectionDisplayText(store.connectionState))
                             .foregroundStyle(.secondary)
                     }
                 } label: {
                     HStack(spacing: 10) {
                         SettingsIconBadge(systemName: "dot.radiowaves.left.and.right", color: .blue)
-                        Text("连接状态")
+                        Text(l10n.labelStatus)
                     }
                 }
 
@@ -99,28 +216,28 @@ private struct DeviceSettingsTab: View {
                     } label: {
                         HStack(spacing: 10) {
                             SettingsIconBadge(systemName: "table.furniture.fill", color: .indigo)
-                            Text("已绑定设备")
+                            Text(l10n.labelSavedDevice)
                         }
                     }
                 }
 
                 HStack(spacing: 8) {
                     if case .scanning = store.connectionState {
-                        Button("停止扫描") {
+                        Button(l10n.buttonStopScan) {
                             store.stopScanning()
                         }
                     } else {
-                        Button("扫描升降桌") {
+                        Button(l10n.buttonStartScan) {
                             store.startScanning()
                         }
                     }
 
                     if store.connectionState.isConnected {
-                        Button("断开连接") {
+                        Button(l10n.buttonDisconnect) {
                             store.disconnect()
                         }
                     } else if store.savedDeviceUUID != nil {
-                        Button("重连设备") {
+                        Button(l10n.buttonReconnectSaved) {
                             store.reconnectSavedDevice()
                         }
                     }
@@ -128,13 +245,13 @@ private struct DeviceSettingsTab: View {
                     Spacer()
 
                     if store.savedDeviceUUID != nil && !store.isMockMode {
-                        Button("清除配对记录", role: .destructive) {
+                        Button(l10n.buttonForgetDevice, role: .destructive) {
                             store.forgetSavedDevice()
                         }
                     }
                 }
             } header: {
-                Text("设备连接")
+                Text(l10n.sectionConnection)
             }
 
             Section {
@@ -144,7 +261,7 @@ private struct DeviceSettingsTab: View {
                             ProgressView()
                                 .controlSize(.small)
                         }
-                        Text(isScanning ? "正在搜索附近的 IKEA IDÅSEN 控制器…" : "点击上方「扫描升降桌」搜索附近设备。")
+                        Text(isScanning ? l10n.emptyScanningText : l10n.emptyIdleScanText)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -155,20 +272,20 @@ private struct DeviceSettingsTab: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(desk.name)
                                     .font(.body.weight(.medium))
-                                Text("信号强度 \(desk.rssi) dBm")
+                                Text(l10n.signalStrengthText(desk.rssi))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             if store.connectedDeviceID == desk.id && store.connectionState.isConnected {
-                                Text("已连接")
+                                Text(l10n.badgeConnected)
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.green)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
                                     .background(Color.green.opacity(0.12), in: Capsule())
                             } else {
-                                Button("连接") {
+                                Button(l10n.buttonConnect) {
                                     store.connect(to: desk.id)
                                 }
                             }
@@ -176,9 +293,9 @@ private struct DeviceSettingsTab: View {
                     }
                 }
             } header: {
-                Text("附近的设备")
+                Text(l10n.sectionNearbyDevices)
             } footer: {
-                Text("首次配对：长按桌下控制盒侧面的蓝牙按键 2–3 秒至蓝灯闪烁，\n点击上方「扫描升降桌」并连接，在系统弹窗中确认配对即可。")
+                Text(l10n.devicePairingFooter)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -207,6 +324,8 @@ private struct DeviceSettingsTab: View {
 private struct PresetsSettingsTab: View {
     @Bindable var store: DeskStore
 
+    private var l10n: L10n { store.l10n }
+
     var body: some View {
         Form {
             Section {
@@ -214,9 +333,9 @@ private struct PresetsSettingsTab: View {
                     PresetEditorRow(store: store, preset: preset)
                 }
             } header: {
-                Text("高度预设（共 4 组）")
+                Text(l10n.sectionPresetsHeader)
             } footer: {
-                Text("可设置范围：\(String(format: "%.1f", store.minDisplayHeightCm)) – \(String(format: "%.1f", store.maxDisplayHeightCm)) cm（受升降桌机械行程限制）。\n预设 #1 与 #2 用于「坐 / 站智能切换」；也可在菜单栏面板中右键预设卡片快速保存当前高度。")
+                Text(l10n.presetsFooter(minCm: store.minDisplayHeightCm, maxCm: store.maxDisplayHeightCm))
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -225,8 +344,8 @@ private struct PresetsSettingsTab: View {
             Section {
                 HStack {
                     Spacer()
-                    Button("恢复默认预设高度") {
-                        store.presets = DeskPreset.defaults
+                    Button(l10n.buttonResetDefaultPresets) {
+                        store.resetDefaultPresets()
                     }
                     Spacer()
                 }
@@ -244,6 +363,8 @@ private struct PresetEditorRow: View {
     @ViewState private var heightCm: Double
     @ViewState private var heightText: String
     @ViewState private var validationWarning: String?
+
+    private var l10n: L10n { store.l10n }
 
     init(store: DeskStore, preset: DeskPreset) {
         self.store = store
@@ -275,7 +396,7 @@ private struct PresetEditorRow: View {
             HStack(spacing: 10) {
                 SettingsIconBadge(systemName: badgeIcon, color: badgeColor)
 
-                TextField("名称", text: $name)
+                TextField(l10n.placeholderPresetName, text: $name)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 112)
                     .onChange(of: name) { _, newValue in
@@ -284,7 +405,7 @@ private struct PresetEditorRow: View {
 
                 Spacer()
 
-                TextField("高度", text: $heightText)
+                TextField(l10n.placeholderHeight, text: $heightText)
                     .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
@@ -322,7 +443,7 @@ private struct PresetEditorRow: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 20, alignment: .leading)
 
-                Button("设为当前") {
+                Button(l10n.buttonSetCurrent) {
                     store.saveCurrentHeightToPreset(id: preset.id)
                     if let updated = store.presets.first(where: { $0.id == preset.id }) {
                         heightCm = updated.heightCm
@@ -363,7 +484,7 @@ private struct PresetEditorRow: View {
     private func handleHeightTextChange(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let parsed = Double(trimmed) else {
-            validationWarning = "请输入有效数字（\(String(format: "%.1f", store.minDisplayHeightCm)) – \(String(format: "%.1f", store.maxDisplayHeightCm)) cm）"
+            validationWarning = l10n.warningInvalidNumber(minCm: store.minDisplayHeightCm, maxCm: store.maxDisplayHeightCm)
             return
         }
 
@@ -374,11 +495,11 @@ private struct PresetEditorRow: View {
             store.updatePreset(id: preset.id, name: name, heightCm: validCm)
         case .belowMinimum(let minCm):
             heightCm = minCm
-            validationWarning = "低于升降桌最低极限 \(String(format: "%.1f", minCm)) cm，已限制为最低高度"
+            validationWarning = l10n.warningBelowMin(minCm)
             store.updatePreset(id: preset.id, name: name, heightCm: minCm)
         case .aboveMaximum(let maxCm):
             heightCm = maxCm
-            validationWarning = "超过升降桌最高极限 \(String(format: "%.1f", maxCm)) cm，已限制为最高高度"
+            validationWarning = l10n.warningAboveMax(maxCm)
             store.updatePreset(id: preset.id, name: name, heightCm: maxCm)
         }
     }
@@ -394,6 +515,8 @@ private struct PresetEditorRow: View {
 private struct HotkeysSettingsTab: View {
     @Bindable var store: DeskStore
 
+    private var l10n: L10n { store.l10n }
+
     var body: some View {
         Form {
             Section {
@@ -401,6 +524,7 @@ private struct HotkeysSettingsTab: View {
                     LabeledContent {
                         ShortcutRecorderView(
                             binding: store.hotkeyBinding(for: action),
+                            l10n: l10n,
                             onChange: { binding in
                                 store.setHotkeyBinding(binding, for: action)
                             },
@@ -411,17 +535,27 @@ private struct HotkeysSettingsTab: View {
                     } label: {
                         HStack(spacing: 10) {
                             SettingsIconBadge(systemName: iconName(for: action), color: iconColor(for: action))
-                            Text(action.title)
+                            Text(l10n.hotkeyActionTitle(action))
                         }
                     }
                 }
             } header: {
-                Text("全局快捷键")
+                Text(l10n.sectionGlobalShortcuts)
             } footer: {
-                Text("点击录制按钮后按下组合键（推荐 ⌃⌥⌘↑ / ⌃⌥⌘↓），按 Esc 取消、按 Delete 清除。\n使用 macOS 原生系统热键接口，无需授予「辅助功能」权限。")
+                Text(l10n.shortcutsFooter)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Section {
+                HStack {
+                    Spacer()
+                    Button(l10n.buttonResetDefaultShortcuts) {
+                        store.resetDefaultHotkeys()
+                    }
+                    Spacer()
+                }
             }
         }
         .formStyle(.grouped)
@@ -448,108 +582,13 @@ private struct HotkeysSettingsTab: View {
     }
 }
 
-// MARK: - 通用设置
-
-private struct GeneralSettingsTab: View {
-    @Bindable var store: DeskStore
-
-    var body: some View {
-        Form {
-            Section {
-                Picker(selection: $store.heightUnit) {
-                    ForEach(HeightUnit.allCases, id: \.self) { unit in
-                        Text(unit.displayName).tag(unit)
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        SettingsIconBadge(systemName: "ruler", color: .blue)
-                        Text("高度单位")
-                    }
-                }
-
-                Picker(selection: $store.menuBarDisplayMode) {
-                    ForEach(MenuBarDisplayMode.allCases, id: \.self) { mode in
-                        Text(mode.displayName).tag(mode)
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        SettingsIconBadge(systemName: "menubar.rectangle", color: .teal)
-                        Text("菜单栏显示")
-                    }
-                }
-            } header: {
-                Text("显示")
-            }
-
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    LabeledContent {
-                        Text(String(format: "%+.1f cm", store.calibrationOffsetCm))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    } label: {
-                        HStack(spacing: 10) {
-                            SettingsIconBadge(systemName: "dial.medium", color: .indigo)
-                            Text("校准偏移量")
-                        }
-                    }
-
-                    Slider(
-                        value: $store.calibrationOffsetCm,
-                        in: LinakConstants.calibrationOffsetRange,
-                        step: 0.1
-                    )
-
-                    HStack {
-                        if let currentCm = store.currentHeightCm {
-                            Text("当前显示高度：\(store.formatHeight(cm: currentCm))")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("连接设备后可实时比对桌面卷尺实测高度。")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("重置为 0") {
-                            store.calibrationOffsetCm = 0.0
-                        }
-                        .disabled(store.calibrationOffsetCm == 0.0)
-                    }
-                }
-            } header: {
-                Text("桌面厚度校准（±10.0 cm）")
-            }
-
-            Section {
-                Toggle(isOn: Binding(
-                    get: { store.launchAtLoginEnabled },
-                    set: { store.setLaunchAtLogin($0) }
-                )) {
-                    HStack(spacing: 10) {
-                        SettingsIconBadge(systemName: "power.circle.fill", color: .green)
-                        Text("登录时自动启动")
-                    }
-                }
-
-                if let error = store.launchAtLoginError {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-            } header: {
-                Text("系统")
-            }
-        }
-        .formStyle(.grouped)
-    }
-}
-
 // MARK: - 关于
 
 private struct AboutSettingsTab: View {
+    let l10n: L10n
+
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.2"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.3"
     }
 
     var body: some View {
@@ -565,7 +604,7 @@ private struct AboutSettingsTab: View {
                     Text("IdasenDesk")
                         .font(.system(size: 18, weight: .semibold, design: .rounded))
 
-                    Text("版本 \(appVersion)")
+                    Text(l10n.versionLabel(appVersion))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -590,7 +629,7 @@ private struct AboutSettingsTab: View {
                 } label: {
                     HStack(spacing: 10) {
                         SettingsIconBadge(systemName: "globe", color: .blue)
-                        Text("产品主页")
+                        Text(l10n.labelHomepage)
                     }
                 }
 
@@ -599,7 +638,7 @@ private struct AboutSettingsTab: View {
                 } label: {
                     HStack(spacing: 10) {
                         SettingsIconBadge(systemName: "sparkles", color: .indigo)
-                        Text("品牌")
+                        Text(l10n.labelBrand)
                     }
                 }
 
@@ -609,11 +648,11 @@ private struct AboutSettingsTab: View {
                 } label: {
                     HStack(spacing: 10) {
                         SettingsIconBadge(systemName: "doc.text", color: .gray)
-                        Text("开源协议")
+                        Text(l10n.labelLicense)
                     }
                 }
             } header: {
-                Text("项目信息")
+                Text(l10n.sectionProjectInfo)
             }
 
             Section {
@@ -621,9 +660,9 @@ private struct AboutSettingsTab: View {
                     SettingsIconBadge(systemName: "heart.fill", color: .pink)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("喜欢 IdasenDesk？")
+                        Text(l10n.sponsorTitle)
                             .font(.body.weight(.medium))
-                        Text("如果它提升了你的日常办公体验，欢迎请作者喝杯咖啡")
+                        Text(l10n.sponsorSubtitle)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -651,9 +690,10 @@ private struct AboutSettingsTab: View {
                 }
                 .padding(.vertical, 2)
             } header: {
-                Text("支持与赞助")
+                Text(l10n.sectionSupport)
             } footer: {
                 Text("© 2026 oneman.work · Powered by Swift & SwiftUI")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)

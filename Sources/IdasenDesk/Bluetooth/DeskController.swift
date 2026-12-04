@@ -1,8 +1,23 @@
 import Foundation
 
+/// 蓝牙不可用原因（便于多语言即时本地化）。
+enum BluetoothUnavailableReason: Equatable, Sendable {
+    case poweredOff
+    case unauthorized
+    case unsupported
+    case resetting
+    case unknown
+}
+
+/// 安全中止原因（便于多语言即时本地化）。
+enum SafetyAbortReason: Equatable, Sendable {
+    case obstructedOrManualIntervention
+    case timeout
+}
+
 /// 蓝牙连接状态。
 enum DeskConnectionState: Equatable, Sendable {
-    case bluetoothUnavailable(String)
+    case bluetoothUnavailable(BluetoothUnavailableReason)
     case disconnected
     case scanning
     case connecting(String)
@@ -12,21 +27,6 @@ enum DeskConnectionState: Equatable, Sendable {
         if case .connected = self { return true }
         return false
     }
-
-    var displayText: String {
-        switch self {
-        case .bluetoothUnavailable(let reason):
-            return "蓝牙不可用：\(reason)"
-        case .disconnected:
-            return "未连接"
-        case .scanning:
-            return "正在扫描设备…"
-        case .connecting(let name):
-            return "正在连接 \(name)…"
-        case .connected(let name):
-            return "已连接 \(name)"
-        }
-    }
 }
 
 /// 升降运动状态。
@@ -35,7 +35,7 @@ enum DeskMovementState: Equatable, Sendable {
     case movingToTarget(targetRaw: UInt16)
     case joggingUp
     case joggingDown
-    case abortedSafety(String)
+    case abortedSafety(SafetyAbortReason)
 
     var isMoving: Bool {
         switch self {

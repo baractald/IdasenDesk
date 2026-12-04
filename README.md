@@ -24,6 +24,7 @@
 - **Global Shortcuts Without Accessibility Permissions** — Powered by Carbon `RegisterEventHotKey`, so global hotkeys work across full-screen apps without requesting sensitive Accessibility access.
 - **LINAK Safety Watchdog & Automatic Fallback** — Streams target heights with a `200 ms` watchdog loop, automatically detects obstructions or manual paddle intervention to abort safely, and falls back to `99fa0002` closed-loop drive if a controller firmware revision ignores `99fa0031`.
 - **Automatic Wake Reconnect** — Reconnects silently to your paired desk on launch and after Mac sleep/wake (`NSWorkspace.didWakeNotification`).
+- **Multi-Language Support** — Automatically follows your macOS system language (English, Svenska, 简体中文, 繁體中文; falls back to English) with instant switching in **Settings → General**.
 - **Desk Thickness Calibration & Mock Mode** — Supports `±10.0 cm` calibration offset and a built-in `MockDeskController` for testing UI and shortcuts without physical hardware.
 
 ---
@@ -42,18 +43,18 @@
 
 ---
 
-## Recommended Global Shortcuts
+## Built-In Global Shortcuts
 
-To avoid conflicts with macOS desktop switching, window managers, and browser/editor shortcuts, these combinations work cleanly out of the box:
+These four non-conflicting combinations are enabled out of the box on first launch:
 
-| Action | Suggested Shortcut |
+| Action | Default Shortcut |
 | :--- | :--- |
 | Preset 1 (Sit) | `⌃⌥⌘↓` |
 | Preset 2 (Stand) | `⌃⌥⌘↑` |
 | Smart Sit / Stand Toggle | `⌃⌥⌘D` |
 | Emergency Stop | `⌃⌥⌘S` |
 
-Record, modify, or clear any shortcut in **Settings → Shortcuts** (press `Esc` to cancel recording, `Delete` to clear).
+Record, modify, clear, or restore defaults anytime in **Settings → Shortcuts** (press `Esc` to cancel recording, `Delete` to clear).
 
 ---
 

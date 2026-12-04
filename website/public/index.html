@@ -4,8 +4,16 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "dark" || savedScheme === "light") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch (e) {}
+  </script>
   <title>IdasenDesk · Native macOS Menu Bar Remote for IKEA IDÅSEN</title>
-  <meta name="description" content="A lightweight native macOS menu bar controller for IKEA IDÅSEN standing desks with instant presets, Carbon global shortcuts without Accessibility permission, and LINAK safety watchdog." />
+  <meta name="description" content="A lightweight native macOS menu bar controller for IKEA IDÅSEN standing desks with instant presets, zero-permission global shortcuts, and obstruction safety." />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,30 +21,49 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to main content</a>
 
   <header class="site-header" id="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="IdasenDesk home">
+      <a class="brand" href="#top" aria-label="IdasenDesk home" data-i18n-aria="brandHomeAria">
         <img src="/assets/app-icon.png" width="32" height="32" alt="" class="brand-icon" />
         <span class="brand-name">IdasenDesk</span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#preview">Preview</a>
-        <a href="#shortcuts">Shortcuts</a>
-        <a href="#safety">Safety</a>
-        <a href="#install">Install</a>
-        <a href="#support">Support</a>
+      <nav class="site-nav" aria-label="Primary" data-i18n-aria="navPrimaryAria">
+        <a href="#preview" data-i18n="navPreview">Preview</a>
+        <a href="#shortcuts" data-i18n="navShortcuts">Shortcuts</a>
+        <a href="#safety" data-i18n="navSafety">Safety</a>
+        <a href="#install" data-i18n="navInstall">Install</a>
+        <a href="#support" data-i18n="navSupport">Support</a>
       </nav>
+      <div class="header-controls">
+        <label class="select-wrap" for="lang-select">
+          <span class="sr-only" data-i18n="languageLabel">Language</span>
+          <select id="lang-select" class="header-select" aria-label="Language" data-i18n-aria="languageLabel">
+            <option value="en">English</option>
+            <option value="sv">Svenska</option>
+            <option value="zh-Hans">简体中文</option>
+            <option value="zh-Hant">繁體中文</option>
+          </select>
+        </label>
+        <label class="select-wrap" for="theme-select">
+          <span class="sr-only" data-i18n="themeLabel">Appearance</span>
+          <select id="theme-select" class="header-select" aria-label="Appearance" data-i18n-aria="themeLabel">
+            <option value="system" id="theme-opt-system">System</option>
+            <option value="light" id="theme-opt-light" data-i18n="themeLight">Light</option>
+            <option value="dark" id="theme-opt-dark" data-i18n="themeDark">Dark</option>
+          </select>
+        </label>
+      </div>
     </div>
   </header>
 
   <main id="main-content">
     <section class="hero" id="top">
       <div class="container hero-header">
-        <h1 class="hero-title">Your IDÅSEN desk, right in the menu bar.</h1>
-        <p class="hero-lead">
-          Native macOS Bluetooth control with instant presets, zero-permission global hotkeys, and LINAK obstruction safety.
+        <h1 class="hero-title" data-i18n="heroTitle">Your IDÅSEN desk, right in the menu bar.</h1>
+        <p class="hero-lead" data-i18n="heroLead">
+          Native macOS Bluetooth control with instant presets, zero-permission global hotkeys, and everyday obstruction safety.
         </p>
         <div class="hero-action">
           <a class="cta-primary" href="/download">
@@ -45,21 +72,21 @@
               <path d="m7 10 5 5 5-5" />
               <path d="M5 20h14" />
             </svg>
-            <span>Download for macOS</span>
+            <span data-i18n="downloadCta">Download for macOS</span>
           </a>
-          <p class="hero-meta">Version 1.0.2 · macOS 14+ Apple Silicon · Apple Notarized · GPL-3.0</p>
+          <p class="hero-meta" data-i18n="heroMeta">Version 1.0.3 · macOS 14+ Apple Silicon · Apple Notarized · GPL-3.0</p>
         </div>
       </div>
 
       <div class="container stage-wrap" id="preview">
-        <div class="workbench-stage" aria-label="Interactive IdasenDesk macOS menu bar and desk simulator">
+        <div class="workbench-stage" aria-label="Interactive IdasenDesk macOS menu bar and desk simulator" data-i18n-aria="stageAria">
           <div class="macos-menubar" role="presentation">
             <div class="menubar-left">
               <span class="menubar-apple" aria-hidden="true"></span>
-              <span class="menubar-app">Finder</span>
-              <span class="menubar-item">File</span>
-              <span class="menubar-item">Edit</span>
-              <span class="menubar-item">View</span>
+              <span class="menubar-app" data-i18n="mbFinder">Finder</span>
+              <span class="menubar-item" data-i18n="mbFile">File</span>
+              <span class="menubar-item" data-i18n="mbEdit">Edit</span>
+              <span class="menubar-item" data-i18n="mbView">View</span>
             </div>
             <div class="menubar-right">
               <span class="menubar-extra-pill" id="menubar-live-readout" aria-live="polite">
@@ -70,28 +97,28 @@
                 </svg>
                 <span id="menubar-height-text">73.0 cm</span>
               </span>
-              <span class="menubar-clock">Thu 10:24</span>
+              <span class="menubar-clock" data-i18n="mbClock">Thu 10:24</span>
             </div>
           </div>
 
           <div class="stage-grid">
             <div class="desk-canvas">
               <div class="desk-canvas-header">
-                <span class="desk-canvas-label">Interactive elevation preview</span>
-                <div class="unit-switch" role="radiogroup" aria-label="Height unit">
+                <span class="desk-canvas-label" data-i18n="canvasLabel">Interactive elevation preview</span>
+                <div class="unit-switch" role="radiogroup" aria-label="Height unit" data-i18n-aria="unitAria">
                   <label class="unit-option">
                     <input type="radio" name="unit" value="cm" checked />
                     <span>cm</span>
                   </label>
                   <label class="unit-option">
                     <input type="radio" name="unit" value="inch" />
-                    <span>inch</span>
+                    <span data-i18n="unitInch">inch</span>
                   </label>
                 </div>
               </div>
 
               <div class="desk-visual-frame">
-                <svg class="desk-svg" viewBox="0 0 560 320" role="img" aria-label="Animated IKEA IDÅSEN standing desk elevation diagram">
+                <svg class="desk-svg" viewBox="0 0 560 320" role="img" aria-label="Animated IKEA IDÅSEN standing desk elevation diagram" data-i18n-aria="deskSvgAria">
                   <defs>
                     <linearGradient id="oakTop" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stop-color="#D7A168" />
@@ -114,8 +141,8 @@
                     <line x1="48" y1="54" x2="48" y2="286" stroke-width="1" stroke-dasharray="3 5" />
                     <line x1="42" y1="54" x2="54" y2="54" stroke-width="1.5" />
                     <line x1="42" y1="154" x2="54" y2="154" stroke-width="1.5" />
-                    <text x="60" y="58" class="svg-scale-label">127 cm</text>
-                    <text x="60" y="158" class="svg-scale-label">62 cm</text>
+                    <text x="60" y="58" class="svg-scale-label" id="svg-scale-max">127 cm</text>
+                    <text x="60" y="158" class="svg-scale-label" id="svg-scale-min">62 cm</text>
                   </g>
 
                   <!-- Inner telescoping silver columns (anchored to feet) -->
@@ -138,7 +165,7 @@
               </div>
             </div>
 
-            <div class="popover-sim" aria-label="Menu bar control panel simulator">
+            <div class="popover-sim" aria-label="Menu bar control panel simulator" data-i18n-aria="popoverAria">
               <div class="pop-header">
                 <div class="pop-status-icon" id="sim-status-icon" aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -168,39 +195,39 @@
                 </div>
               </div>
 
-              <div class="pop-presets" role="group" aria-label="Desk height presets">
+              <div class="pop-presets" role="group" aria-label="Desk height presets" data-i18n-aria="presetsAria">
                 <button type="button" class="preset-tile is-active" data-preset="73.0" data-name="Sit">
                   <span class="preset-top">
-                    <span class="preset-name">Sit</span>
+                    <span class="preset-name" data-i18n="presetSit">Sit</span>
                     <kbd class="keycap-mini">⌃⌥⌘↓</kbd>
                   </span>
                   <span class="preset-val" data-cm="73.0">73.0 cm</span>
                 </button>
                 <button type="button" class="preset-tile" data-preset="110.0" data-name="Stand">
                   <span class="preset-top">
-                    <span class="preset-name">Stand</span>
+                    <span class="preset-name" data-i18n="presetStand">Stand</span>
                     <kbd class="keycap-mini">⌃⌥⌘↑</kbd>
                   </span>
                   <span class="preset-val" data-cm="110.0">110.0 cm</span>
                 </button>
                 <button type="button" class="preset-tile" data-preset="85.0" data-name="Preset 3">
                   <span class="preset-top">
-                    <span class="preset-name">Preset 3</span>
+                    <span class="preset-name" data-i18n="preset3">Preset 3</span>
                   </span>
                   <span class="preset-val" data-cm="85.0">85.0 cm</span>
                 </button>
                 <button type="button" class="preset-tile" data-preset="100.0" data-name="Preset 4">
                   <span class="preset-top">
-                    <span class="preset-name">Preset 4</span>
+                    <span class="preset-name" data-i18n="preset4">Preset 4</span>
                   </span>
                   <span class="preset-val" data-cm="100.0">100.0 cm</span>
                 </button>
               </div>
 
               <div class="pop-controls">
-                <button type="button" class="jog-btn" id="sim-up">▲ Up</button>
-                <button type="button" class="stop-btn" id="sim-stop">Stop</button>
-                <button type="button" class="jog-btn" id="sim-down">▼ Down</button>
+                <button type="button" class="jog-btn" id="sim-up" data-i18n="btnUp">▲ Up</button>
+                <button type="button" class="stop-btn" id="sim-stop" data-i18n="btnStop">Stop</button>
+                <button type="button" class="jog-btn" id="sim-down" data-i18n="btnDown">▼ Down</button>
               </div>
 
               <button type="button" class="toggle-sitstand-btn" id="sim-toggle">
@@ -216,44 +243,44 @@
     <section class="section" id="shortcuts">
       <div class="container split-editorial">
         <div class="editorial-copy">
-          <h2>Global shortcuts without Accessibility permissions</h2>
-          <p>
+          <h2 data-i18n="shortcutsHeading">Global shortcuts without Accessibility permissions</h2>
+          <p data-i18n="shortcutsBody1">
             Most macOS hotkey utilities ask for broad Accessibility access that can observe every keystroke on your Mac. IdasenDesk uses native macOS hotkey registration, responding instantaneously from full-screen apps without requesting Accessibility permissions.
           </p>
-          <p>
-            Record, edit, or clear any combination in Settings. Click any shortcut row on the right to drive the interactive preview above.
+          <p data-i18n="shortcutsBody2">
+            All four shortcuts work right out of the box and can be customized or cleared anytime in Settings. Click any row on the right to drive the interactive preview above.
           </p>
         </div>
 
         <div class="shortcut-list" role="list">
           <button type="button" class="shortcut-row" data-sim-action="stand">
             <span class="shortcut-desc">
-              <strong class="shortcut-title">Move to Stand preset</strong>
-              <span class="shortcut-note">Raises desk to your standing height</span>
+              <strong class="shortcut-title" data-i18n="scStandTitle">Move to Stand preset</strong>
+              <span class="shortcut-note" data-i18n="scStandNote">Raises desk to your standing height</span>
             </span>
             <kbd class="keycap">⌃ ⌥ ⌘ ↑</kbd>
           </button>
 
           <button type="button" class="shortcut-row" data-sim-action="sit">
             <span class="shortcut-desc">
-              <strong class="shortcut-title">Move to Sit preset</strong>
-              <span class="shortcut-note">Lowers desk back to seated height</span>
+              <strong class="shortcut-title" data-i18n="scSitTitle">Move to Sit preset</strong>
+              <span class="shortcut-note" data-i18n="scSitNote">Lowers desk back to seated height</span>
             </span>
             <kbd class="keycap">⌃ ⌥ ⌘ ↓</kbd>
           </button>
 
           <button type="button" class="shortcut-row" data-sim-action="toggle">
             <span class="shortcut-desc">
-              <strong class="shortcut-title">Smart Sit / Stand toggle</strong>
-              <span class="shortcut-note">Automatically moves toward the farther posture</span>
+              <strong class="shortcut-title" data-i18n="scToggleTitle">Smart Sit / Stand toggle</strong>
+              <span class="shortcut-note" data-i18n="scToggleNote">Automatically moves toward the farther posture</span>
             </span>
             <kbd class="keycap">⌃ ⌥ ⌘ D</kbd>
           </button>
 
           <button type="button" class="shortcut-row" data-sim-action="stop">
             <span class="shortcut-desc">
-              <strong class="shortcut-title">Emergency stop</strong>
-              <span class="shortcut-note">Immediately halts active movement</span>
+              <strong class="shortcut-title" data-i18n="scStopTitle">Emergency stop</strong>
+              <span class="shortcut-note" data-i18n="scStopNote">Immediately halts active movement</span>
             </span>
             <kbd class="keycap">⌃ ⌥ ⌘ S</kbd>
           </button>
@@ -264,28 +291,28 @@
     <section class="section section-tinted" id="safety">
       <div class="container safety-wrap">
         <div class="safety-header">
-          <h2>Designed for everyday desk safety</h2>
-          <p>
+          <h2 data-i18n="safetyHeading">Designed for everyday desk safety</h2>
+          <p data-i18n="safetyLead">
             Built specifically for IKEA IDÅSEN motorized desks so automated height changes feel calm, accurate, and always under your control.
           </p>
         </div>
 
         <div class="safety-grid">
           <div class="safety-item">
-            <h3>Stops on resistance</h3>
-            <p>Automatically halts movement if the desk encounters an obstacle or someone touches the physical under-desk paddle.</p>
+            <h3 data-i18n="safety1Title">Stops on resistance</h3>
+            <p data-i18n="safety1Body">Automatically halts movement if the desk encounters an obstacle or someone touches the physical under-desk paddle.</p>
           </div>
           <div class="safety-item">
-            <h3>Smooth target arrival</h3>
-            <p>Continuously tracks live desk elevation while moving and stops cleanly right at your saved preset height.</p>
+            <h3 data-i18n="safety2Title">Smooth target arrival</h3>
+            <p data-i18n="safety2Body">Continuously tracks live desk elevation while moving and stops cleanly right at your saved preset height.</p>
           </div>
           <div class="safety-item">
-            <h3>Wakes up with your Mac</h3>
-            <p>Reconnects silently in the background after macOS sleep or restart, with no manual re-pairing needed.</p>
+            <h3 data-i18n="safety3Title">Wakes up with your Mac</h3>
+            <p data-i18n="safety3Body">Reconnects silently in the background after macOS sleep or restart, with no manual re-pairing needed.</p>
           </div>
           <div class="safety-item">
-            <h3>Calibrated to your desktop</h3>
-            <p>Adjust height offset within ±10.0 cm to match your tabletop thickness, and switch freely between cm and inches.</p>
+            <h3 data-i18n="safety4Title">Calibrated to your desktop</h3>
+            <p data-i18n="safety4Body">Adjust height offset within ±10.0 cm to match your tabletop thickness, and switch freely between cm and inches.</p>
           </div>
         </div>
       </div>
@@ -293,27 +320,27 @@
 
     <section class="section" id="install">
       <div class="container install-wrap">
-        <h2>Install and pair in three steps</h2>
+        <h2 data-i18n="installHeading">Install and pair in three steps</h2>
         <ol class="steps-list">
           <li class="step-item">
             <span class="step-num" aria-hidden="true">1</span>
             <div class="step-body">
-              <h3>Download and drag to Applications</h3>
-              <p>Open the Apple-notarized IdasenDesk disk image, drag IdasenDesk.app into Applications, and launch it. Offline Gatekeeper tickets are stapled into both the DMG and app bundle.</p>
+              <h3 data-i18n="step1Title">Download and drag to Applications</h3>
+              <p data-i18n="step1Body">Open the Apple-notarized IdasenDesk disk image, drag IdasenDesk.app into Applications, and launch it. Offline Gatekeeper tickets are stapled into both the DMG and app bundle.</p>
             </div>
           </li>
           <li class="step-item">
             <span class="step-num" aria-hidden="true">2</span>
             <div class="step-body">
-              <h3>Enter Bluetooth pairing mode</h3>
-              <p>Press and hold the small Bluetooth button on the side of your under-desk LINAK control box for 2 to 3 seconds until the indicator LED begins blinking blue.</p>
+              <h3 data-i18n="step2Title">Enter Bluetooth pairing mode</h3>
+              <p data-i18n="step2Body">Press and hold the small Bluetooth button on the side of your under-desk control box for 2 to 3 seconds until the indicator LED begins blinking blue.</p>
             </div>
           </li>
           <li class="step-item">
             <span class="step-num" aria-hidden="true">3</span>
             <div class="step-body">
-              <h3>Scan, pair, and set your presets</h3>
-              <p>Open Settings from the menu bar, scan for your desk, and confirm the macOS Bluetooth pairing prompt. Your desk reconnects automatically on future logins and wake events.</p>
+              <h3 data-i18n="step3Title">Scan, pair, and set your presets</h3>
+              <p data-i18n="step3Body">Open Settings from the menu bar, scan for your desk, and confirm the macOS Bluetooth pairing prompt. Your desk reconnects automatically on future logins and wake events.</p>
             </div>
           </li>
         </ol>
@@ -323,8 +350,8 @@
     <section class="section section-support" id="support">
       <div class="container support-inner">
         <div class="support-copy">
-          <h2>Open source, built independently by oneman.work</h2>
-          <p>
+          <h2 data-i18n="supportHeading">Open source, built independently by oneman.work</h2>
+          <p data-i18n="supportBody">
             IdasenDesk is free software released under GNU GPL v3.0 with no accounts, analytics, or subscriptions. If it makes your daily sit-stand rhythm smoother, consider buying the author a coffee.
           </p>
         </div>
@@ -333,7 +360,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>
-            <span>Buy Me a Coffee</span>
+            <span data-i18n="sponsorCta">Buy Me a Coffee</span>
           </a>
         </div>
       </div>
@@ -344,11 +371,11 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/assets/app-icon.png" width="22" height="22" alt="" />
-        <span>IdasenDesk by <a href="https://oneman.work" target="_blank" rel="noopener noreferrer">oneman.work</a></span>
+        <span><span data-i18n="footerByPrefix">IdasenDesk by</span> <a href="https://oneman.work" target="_blank" rel="noopener noreferrer">oneman.work</a></span>
       </div>
       <div class="footer-links">
-        <a href="/download">Download v1.0.2</a>
-        <a href="https://buymeacoffee.com/onemanwork" target="_blank" rel="noopener noreferrer">Sponsor</a>
+        <a href="/download" data-i18n="footerDownload">Download v1.0.3</a>
+        <a href="https://buymeacoffee.com/onemanwork" target="_blank" rel="noopener noreferrer" data-i18n="footerSponsor">Sponsor</a>
         <span>GNU GPL v3.0 · © 2026 oneman.work</span>
       </div>
     </div>

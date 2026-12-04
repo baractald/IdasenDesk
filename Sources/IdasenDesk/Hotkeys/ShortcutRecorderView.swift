@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// SwiftUI 快捷键录制控件：录制期间自动挂起全局热键，防止误触发旧绑定。
+/// SwiftUI 快捷键录制控件：按键帽样式展示，录制期间自动挂起全局热键。
 struct ShortcutRecorderView: View {
     let binding: HotkeyBinding?
     let onChange: (HotkeyBinding?) -> Void
@@ -21,20 +21,32 @@ struct ShortcutRecorderView: View {
                 }
             } label: {
                 Text(buttonLabel)
-                    .font(.system(.caption, design: .monospaced))
-                    .frame(minWidth: 112)
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .foregroundStyle(labelColor)
+                    .frame(minWidth: 118)
                     .padding(.vertical, 4)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isRecording ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.06))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(
+                                isRecording ? Color.accentColor : Color.primary.opacity(0.12),
+                                lineWidth: isRecording ? 1.2 : 0.75
+                            )
+                    )
             }
-            .buttonStyle(.bordered)
-            .tint(isRecording ? .accentColor : .secondary)
+            .buttonStyle(.plain)
 
             if binding != nil && !isRecording {
                 Button {
                     onChange(nil)
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
                 .help("清除快捷键")
@@ -47,9 +59,14 @@ struct ShortcutRecorderView: View {
 
     private var buttonLabel: String {
         if isRecording {
-            return "按下组合键…"
+            return "按下快捷键…"
         }
         return binding?.displayString ?? "点击录制"
+    }
+
+    private var labelColor: Color {
+        if isRecording { return .accentColor }
+        return binding == nil ? .secondary : .primary
     }
 
     private func startRecording() {

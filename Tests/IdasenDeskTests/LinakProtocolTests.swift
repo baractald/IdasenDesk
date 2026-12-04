@@ -179,5 +179,10 @@ struct LinakProtocolTests {
         #expect(reloaded.presets.first(where: { $0.id == 3 })?.name == "绘图标高")
         #expect(reloaded.presets.first(where: { $0.id == 3 })?.heightCm == 92.5)
         #expect(reloaded.calibrationOffsetCm == 1.5)
+
+        // Preset height bounds validation respects mechanical limits + calibration offset (63.5 ... 128.5)
+        #expect(reloaded.validatePresetHeight(cm: 60.0) == .belowMinimum(minCm: 63.5))
+        #expect(reloaded.validatePresetHeight(cm: 130.0) == .aboveMaximum(maxCm: 128.5))
+        #expect(reloaded.validatePresetHeight(cm: 95.04) == .valid(95.0))
     }
 }

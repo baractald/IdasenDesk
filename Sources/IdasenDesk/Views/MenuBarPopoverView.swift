@@ -233,38 +233,29 @@ struct MenuBarPopoverView: View {
     // MARK: - Native Menu Footer
 
     private var footerSection: some View {
-        VStack(spacing: 2) {
+        HStack(spacing: 8) {
             if !store.connectionState.isConnected {
                 PopoverMenuRow(
-                    title: store.savedDeviceUUID == nil ? "扫描附近升降桌…" : "重新连接已保存设备",
+                    title: store.savedDeviceUUID == nil ? "扫描附近升降桌…" : "重新连接",
                     systemImage: "antenna.radiowaves.left.and.right",
                     trailingText: nil,
                     role: nil
                 ) {
                     store.reconnectSavedDevice()
                 }
+            } else {
+                Spacer()
             }
 
-            HStack(spacing: 6) {
-                PopoverMenuRow(
-                    title: "设置…",
-                    systemImage: "gearshape",
-                    trailingText: nil,
-                    role: nil
-                ) {
-                    openSettingsWindow()
-                }
-
-                PopoverMenuRow(
-                    title: "退出",
-                    systemImage: "power",
-                    trailingText: nil,
-                    role: .destructive
-                ) {
-                    NSApp.terminate(nil)
-                }
-                .frame(width: 82)
+            PopoverMenuRow(
+                title: "退出",
+                systemImage: "power",
+                trailingText: nil,
+                role: .destructive
+            ) {
+                NSApp.terminate(nil)
             }
+            .frame(width: 78)
         }
     }
 

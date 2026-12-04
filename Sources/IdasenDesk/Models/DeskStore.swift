@@ -313,6 +313,25 @@ final class DeskStore {
         presets[index].heightCm = (currentCm * 10.0).rounded() / 10.0
     }
 
+    enum PresetHeightValidation: Equatable, Sendable {
+        case valid(Double)
+        case belowMinimum(minCm: Double)
+        case aboveMaximum(maxCm: Double)
+    }
+
+    func validatePresetHeight(cm: Double) -> PresetHeightValidation {
+        let minCm = (minDisplayHeightCm * 10.0).rounded() / 10.0
+        let maxCm = (maxDisplayHeightCm * 10.0).rounded() / 10.0
+        if cm < minCm - 0.001 {
+            return .belowMinimum(minCm: minCm)
+        }
+        if cm > maxCm + 0.001 {
+            return .aboveMaximum(maxCm: maxCm)
+        }
+        let rounded = (cm * 10.0).rounded() / 10.0
+        return .valid(min(max(rounded, minCm), maxCm))
+    }
+
     func updatePreset(id: Int, name: String, heightCm: Double) {
         guard let index = presets.firstIndex(where: { $0.id == id }) else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

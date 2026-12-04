@@ -7,6 +7,11 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
+            GeneralSettingsTab(store: store)
+                .tabItem {
+                    Label("通用", systemImage: "gearshape")
+                }
+
             DeviceSettingsTab(store: store)
                 .tabItem {
                     Label("设备", systemImage: "antenna.radiowaves.left.and.right")
@@ -22,17 +27,12 @@ struct SettingsView: View {
                     Label("快捷键", systemImage: "keyboard")
                 }
 
-            GeneralSettingsTab(store: store)
-                .tabItem {
-                    Label("通用", systemImage: "gearshape")
-                }
-
             AboutSettingsTab()
                 .tabItem {
                     Label("关于", systemImage: "info.circle")
                 }
         }
-        .frame(width: 540, height: 480)
+        .frame(width: 540, height: 490)
     }
 }
 
@@ -178,7 +178,10 @@ private struct DeviceSettingsTab: View {
             } header: {
                 Text("附近的设备")
             } footer: {
-                Text("首次配对：长按桌下控制盒侧面的蓝牙小键约 2–3 秒至蓝灯闪烁，再扫描并点击「连接」，系统将弹出蓝牙配对确认框。")
+                Text("首次配对：长按桌下控制盒侧面的蓝牙按键 2–3 秒至蓝灯闪烁，\n点击上方「扫描升降桌」并连接，在系统弹窗中确认配对即可。")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)
@@ -213,7 +216,10 @@ private struct PresetsSettingsTab: View {
             } header: {
                 Text("高度预设（共 4 组）")
             } footer: {
-                Text("预设 #1 与 #2 用于「坐 / 站智能切换」；也可以在菜单栏面板中右键任意预设卡片快速保存当前高度。")
+                Text("可设置范围：\(String(format: "%.1f", store.minDisplayHeightCm)) – \(String(format: "%.1f", store.maxDisplayHeightCm)) cm（受升降桌机械行程限制）。\n预设 #1 与 #2 用于「坐 / 站智能切换」；也可在菜单栏面板中右键预设卡片快速保存当前高度。")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section {
@@ -236,12 +242,16 @@ private struct PresetEditorRow: View {
 
     @ViewState private var name: String
     @ViewState private var heightCm: Double
+    @ViewState private var heightText: String
+    @ViewState private var validationWarning: String?
 
     init(store: DeskStore, preset: DeskPreset) {
         self.store = store
         self.preset = preset
         _name = ViewState(initialValue: preset.name)
         _heightCm = ViewState(initialValue: preset.heightCm)
+        _heightText = ViewState(initialValue: String(format: "%.1f", preset.heightCm))
+        _validationWarning = ViewState(initialValue: nil)
     }
 
     private var badgeIcon: String {
@@ -261,54 +271,86 @@ private struct PresetEditorRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            SettingsIconBadge(systemName: badgeIcon, color: badgeColor)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                SettingsIconBadge(systemName: badgeIcon, color: badgeColor)
 
-            TextField("名称", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 112)
-                .onChange(of: name) { _, newValue in
-                    store.updatePreset(id: preset.id, name: newValue, heightCm: heightCm)
+                TextField("名称", text: $name)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 112)
+                    .onChange(of: name) { _, newValue in
+                        store.updatePreset(id: preset.id, name: newValue, heightCm: heightCm)
+                    }
+
+                Spacer()
+
+                TextField("高度", text: $heightText)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .frame(width: 68)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .strokeBorder(validationWarning == nil ? Color.clear : Color.orange, lineWidth: 1.2)
+                    )
+                    .onChange(of: heightText) { _, newText in
+                        handleHeightTextChange(newText)
+                    }
+                    .onSubmit {
+                        normalizeHeightInput()
+                    }
+
+                Stepper(
+                    "",
+                    value: Binding(
+                        get: { heightCm },
+                        set: { newValue in
+                            let clamped = min(max(newValue, store.minDisplayHeightCm), store.maxDisplayHeightCm)
+                            heightCm = (clamped * 10.0).rounded() / 10.0
+                            heightText = String(format: "%.1f", heightCm)
+                            validationWarning = nil
+                            store.updatePreset(id: preset.id, name: name, heightCm: heightCm)
+                        }
+                    ),
+                    in: store.minDisplayHeightCm...store.maxDisplayHeightCm,
+                    step: 0.5
+                )
+                .labelsHidden()
+
+                Text("cm")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20, alignment: .leading)
+
+                Button("设为当前") {
+                    store.saveCurrentHeightToPreset(id: preset.id)
+                    if let updated = store.presets.first(where: { $0.id == preset.id }) {
+                        heightCm = updated.heightCm
+                        heightText = String(format: "%.1f", updated.heightCm)
+                        validationWarning = nil
+                    }
                 }
-
-            Spacer()
-
-            TextField("高度", value: $heightCm, format: .number.precision(.fractionLength(1)))
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.trailing)
-                .monospacedDigit()
-                .frame(width: 68)
-                .onChange(of: heightCm) { _, newValue in
-                    store.updatePreset(id: preset.id, name: name, heightCm: newValue)
-                }
-
-            Stepper(
-                "",
-                value: $heightCm,
-                in: store.minDisplayHeightCm...store.maxDisplayHeightCm,
-                step: 0.5
-            )
-            .labelsHidden()
-            .onChange(of: heightCm) { _, newValue in
-                store.updatePreset(id: preset.id, name: name, heightCm: newValue)
+                .disabled(store.currentHeightCm == nil)
             }
 
-            Text("cm")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 20, alignment: .leading)
-
-            Button("设为当前") {
-                store.saveCurrentHeightToPreset(id: preset.id)
-                if let updated = store.presets.first(where: { $0.id == preset.id }) {
-                    heightCm = updated.heightCm
+            if let warning = validationWarning {
+                HStack(spacing: 5) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                    Text(warning)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.leading, 32)
             }
-            .disabled(store.currentHeightCm == nil)
         }
         .onChange(of: preset.heightCm) { _, newValue in
             if abs(heightCm - newValue) > 0.05 {
                 heightCm = newValue
+                heightText = String(format: "%.1f", newValue)
+                validationWarning = nil
             }
         }
         .onChange(of: preset.name) { _, newValue in
@@ -316,6 +358,34 @@ private struct PresetEditorRow: View {
                 name = newValue
             }
         }
+    }
+
+    private func handleHeightTextChange(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let parsed = Double(trimmed) else {
+            validationWarning = "请输入有效数字（\(String(format: "%.1f", store.minDisplayHeightCm)) – \(String(format: "%.1f", store.maxDisplayHeightCm)) cm）"
+            return
+        }
+
+        switch store.validatePresetHeight(cm: parsed) {
+        case .valid(let validCm):
+            heightCm = validCm
+            validationWarning = nil
+            store.updatePreset(id: preset.id, name: name, heightCm: validCm)
+        case .belowMinimum(let minCm):
+            heightCm = minCm
+            validationWarning = "低于升降桌最低极限 \(String(format: "%.1f", minCm)) cm，已限制为最低高度"
+            store.updatePreset(id: preset.id, name: name, heightCm: minCm)
+        case .aboveMaximum(let maxCm):
+            heightCm = maxCm
+            validationWarning = "超过升降桌最高极限 \(String(format: "%.1f", maxCm)) cm，已限制为最高高度"
+            store.updatePreset(id: preset.id, name: name, heightCm: maxCm)
+        }
+    }
+
+    private func normalizeHeightInput() {
+        heightText = String(format: "%.1f", heightCm)
+        validationWarning = nil
     }
 }
 
@@ -348,7 +418,10 @@ private struct HotkeysSettingsTab: View {
             } header: {
                 Text("全局快捷键")
             } footer: {
-                Text("点击录制按钮后按下组合键（推荐 ⌃⌥⌘↑ / ⌃⌥⌘↓）；按 Esc 取消，按 Delete 清除。基于 Carbon RegisterEventHotKey，无需辅助功能权限。")
+                Text("点击录制按钮后按下组合键（推荐 ⌃⌥⌘↑ / ⌃⌥⌘↓），按 Esc 取消、按 Delete 清除。\n使用 macOS 原生系统热键接口，无需授予「辅助功能」权限。")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)
@@ -476,11 +549,7 @@ private struct GeneralSettingsTab: View {
 
 private struct AboutSettingsTab: View {
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1"
-    }
-
-    private var buildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "2"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.2"
     }
 
     var body: some View {
@@ -496,7 +565,7 @@ private struct AboutSettingsTab: View {
                     Text("IdasenDesk")
                         .font(.system(size: 18, weight: .semibold, design: .rounded))
 
-                    Text("版本 \(appVersion) (\(buildNumber))")
+                    Text("版本 \(appVersion)")
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -554,9 +623,10 @@ private struct AboutSettingsTab: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("喜欢 IdasenDesk？")
                             .font(.body.weight(.medium))
-                        Text("如果这款小工具提升了你的桌面体验，欢迎请作者喝杯咖啡")
+                        Text("如果它提升了你的日常办公体验，欢迎请作者喝杯咖啡")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Spacer()
